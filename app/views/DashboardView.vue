@@ -308,7 +308,10 @@ function handleSnooze() {
 
       <!-- 4. insights -->
       <section v-if="insights.length" class="flex flex-col gap-2" aria-labelledby="dash-insights" data-testid="insights">
-        <h2 id="dash-insights" class="m-0 text-base font-semibold">Insights</h2>
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 id="dash-insights" class="m-0 text-base font-semibold">Insights</h2>
+          <RouterLink to="/insights" class="text-sm text-primary underline underline-offset-2" data-testid="see-insights">See all insights</RouterLink>
+        </div>
         <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
           <RouterLink v-for="i in insights" :key="i.id" :to="i.to" class="block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/50" data-testid="insight">
             <Card class="h-full transition-colors hover:bg-accent/40">

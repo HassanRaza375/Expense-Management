@@ -369,14 +369,17 @@ function exportCsv() {
 const money = (n) => formatCurrency(n, settings.currencySymbol).replace(/^-/, '−')
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 const dayText = (date) => (localDayKey(date) ? formatDayKey(localDayKey(date)) : 'Date unreadable')
-function signedPct(p) {
-  return p === null ? null : `${p > 0 ? '+' : ''}${p.toFixed(0)}%`
-}
-function changeWords(c) {
-  if (c.change === 0) return 'the same as'
-  return `${money(Math.abs(c.change))} ${c.change > 0 ? 'higher than' : 'lower than'}`
-}
-const monthStatus = (c) => (c.change > 0 ? 'warn' : c.change < 0 ? 'good' : 'default')
+// One plain sentence: this month so far against the same days of last month (compareMonths: like for like, so an unfinished
+// month is never compared with a whole one). Last month's full total sits beside it for reference.
+const monthLine = computed(() => {
+  const c = monthly.value.monthToDate
+  if (c.previous <= 0) return { text: c.current > 0 ? 'Nothing to compare with from last month yet.' : 'No spending yet this month.', tone: 'text-muted-foreground' }
+  if (c.change === 0) return { text: 'The same as by this day last month.', tone: 'text-muted-foreground' }
+  const pct = c.changePct === null ? '' : ` (${c.change > 0 ? '+' : '−'}${Math.abs(c.changePct).toFixed(0)}%)`
+  return c.change > 0
+    ? { text: `${money(c.change)} more than by this day last month${pct}.`, tone: 'text-status-warn' }
+    : { text: `${money(-c.change)} less than by this day last month${pct}.`, tone: 'text-status-good' }
+})
 </script>
 
 <template>
@@ -425,41 +428,13 @@ const monthStatus = (c) => (c.change > 0 ? 'warn' : c.change < 0 ? 'good' : 'def
       </div>
 
       <Card>
-        <CardContent class="flex flex-col gap-3 p-4">
+        <CardContent class="flex flex-col gap-1 p-4" data-testid="month-compare">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 class="m-0 text-sm font-semibold">This month vs last month</h2>
-            <span class="text-xs text-muted-foreground">Calendar months. The period and cycle filters don't apply.</span>
+            <h2 class="m-0 text-sm font-semibold">{{ categoryId !== 'all' ? categoryFor(categoryId).name + ' this month so far' : 'This month so far' }}</h2>
+            <span class="text-xs text-muted-foreground" data-testid="month-last">Last month: {{ money(monthly.fullMonth.previous) }}</span>
           </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-testid="month-compare">
-            <div class="flex min-w-0 flex-col gap-1">
-              <div class="text-xs text-muted-foreground">
-                Month to date · day 1–{{ monthly.daysElapsed }} vs day 1–{{ monthly.previousSpanDays }} of last month
-                <span v-if="monthly.previousSpanClamped">(last month was shorter)</span>
-              </div>
-              <div class="amount text-xl font-semibold">{{ money(monthly.monthToDate.current) }}</div>
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <Badge :variant="monthStatus(monthly.monthToDate)">
-                  {{ monthly.monthToDate.change > 0 ? '▲' : monthly.monthToDate.change < 0 ? '▼' : '=' }}
-                  {{ signedPct(monthly.monthToDate.changePct) ?? 'no % (nothing to compare)' }}
-                </Badge>
-                <span class="text-muted-foreground">{{ changeWords(monthly.monthToDate) }} {{ money(monthly.monthToDate.previous) }} last month</span>
-              </div>
-            </div>
-            <div class="flex min-w-0 flex-col gap-1">
-              <div class="text-xs text-muted-foreground">
-                Full month · so far vs all of last month
-                <span v-if="!monthly.fullMonth.currentIsComplete">(this month isn't over yet)</span>
-              </div>
-              <div class="amount text-xl font-semibold">{{ money(monthly.fullMonth.current) }}</div>
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <Badge :variant="monthStatus(monthly.fullMonth)">
-                  {{ monthly.fullMonth.change > 0 ? '▲' : monthly.fullMonth.change < 0 ? '▼' : '=' }}
-                  {{ signedPct(monthly.fullMonth.changePct) ?? 'no % (nothing to compare)' }}
-                </Badge>
-                <span class="text-muted-foreground">{{ changeWords(monthly.fullMonth) }} {{ money(monthly.fullMonth.previous) }} last month</span>
-              </div>
-            </div>
-          </div>
+          <div class="amount text-2xl font-semibold">{{ money(monthly.monthToDate.current) }}</div>
+          <p class="m-0 text-sm" :class="monthLine.tone" data-testid="month-line">{{ monthLine.text }}</p>
         </CardContent>
       </Card>
     </section>

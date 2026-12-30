@@ -1,7 +1,7 @@
 import { test, expect } from "./fixtures";
 import { PAGES, seedScript, type Theme } from "./seed";
 
-// Every one of the 22 pages, loaded directly at its own address, in both themes and at desktop and phone width: it renders with its title, the saved
+// Every one of the 23 pages, loaded directly at its own address, in both themes and at desktop and phone width: it renders with its title, the saved
 // theme is applied, nothing throws, nothing logs, nothing scrolls sideways at 375px.
 const VIEWPORTS = [
   { name: "1280px", width: 1280, height: 900 },

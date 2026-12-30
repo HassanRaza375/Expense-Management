@@ -19,6 +19,8 @@ export const ROUTES: AppRoute[] = [
   { name: "expenses", path: "/expenses", view: "ExpensesView.vue", title: "Expenses" },
   // where the money goes: categories, month by month, one category over time (added after the migration; not in the old Vite table)
   { name: "spending", path: "/spending", view: "SpendingView.vue", title: "Spending" },
+  // what the records say and what to do: forecast, categories against their usual, subscriptions, habits, a health score, recommendations
+  { name: "insights", path: "/insights", view: "InsightsView.vue", title: "Insights" },
   { name: "income", path: "/income", view: "IncomeView.vue", title: "Income" },
   { name: "accounts", path: "/accounts", view: "AccountsView.vue", title: "Accounts" },
   { name: "accountDetail", path: "/accounts/:id", view: "AccountDetailView.vue", title: "Account" },
