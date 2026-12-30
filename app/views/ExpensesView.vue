@@ -30,6 +30,7 @@ import {
 } from '../utils/reporting.js'
 import { formatCurrency } from '../utils/currency.js'
 import { downloadTransactionsCsv } from '../utils/csvExport.js'
+import { groupsOf, isGroupBucket, makeBucketer, describeBucket } from '../utils/categoryGroups.js'
 import ExpenseFormModal from '../components/ExpenseFormModal.vue'
 import ExpenseRow from '../components/ExpenseRow.vue'
 import StatCard from '../components/StatCard.vue'
@@ -45,7 +46,7 @@ import { toast } from '@/components/ui/sonner/index.js'
 
 const { expenses, addExpense, updateExpense, deleteExpense, undoDelete, duplicateExpense, deleteMany, restoreMany, applyAccountChanges, undoAssignAccount, addReceipt } = useExpenses()
 const { store: accountStore } = useAccounts()
-const { sorted, findById: findCategory } = useCategories()
+const { sorted, findById: findCategory, categories: categoryList } = useCategories()
 const { settings, setLastCategoryId } = useSettings()
 const { linkedBillFor, unlinkExpenses, restoreLinks } = useBills()
 const { findConnection } = useConnections()
@@ -99,6 +100,15 @@ function categoryFor(id) {
   return findCategory(id) || { name: 'Deleted category', icon: '❓', color: '#8FA0AC' }
 }
 
+// A group as the category filter (`group:<name>`, from the list below or a Dashboard / Spending link): every category in it. The
+// group is applied first; the rest of the filtering (and its tests) is unchanged, with the category filter itself left at 'all'.
+const groupOptions = computed(() => groupsOf(sorted()))
+const isGroupFilter = computed(() => isGroupBucket(categoryId.value))
+const bucketOf = computed(() => makeBucketer(categoryList))
+const filterSource = computed(() => (isGroupFilter.value ? expenses.filter((e) => bucketOf.value(e.categoryId) === categoryId.value) : expenses))
+const categoryFilterValue = computed(() => (isGroupFilter.value ? 'all' : categoryId.value))
+const categoryFilterName = computed(() => (categoryId.value === 'all' ? '' : isGroupFilter.value ? describeBucket(categoryId.value, categoryList)?.name ?? 'Group' : categoryFor(categoryId.value).name))
+
 const cycles = computed(() => listCycles(expenses, resetDay.value, now.value))
 const cycleOptions = computed(() => {
   const cur = currentCycle(now.value, resetDay.value)
@@ -134,10 +144,10 @@ const filterError = computed(() => resolution.value.error)
 const filtered = computed(() =>
   filterError.value
     ? expenses.slice()
-    : filterTransactions(expenses, {
+    : filterTransactions(filterSource.value, {
         period: periodSelection.value,
         cycle: cycleSelection.value,
-        categoryId: categoryId.value,
+        categoryId: categoryFilterValue.value,
         query: query.value,
         categoryNames: categoryNames.value,
         accountId: accountFilter.value,
@@ -158,7 +168,7 @@ const topCategory = computed(() => categoryBreakdown(filtered.value).find((c) =>
 // Calendar-month comparison: only the category/search filters apply (not period or cycle).
 const monthly = computed(() =>
   compareMonths(
-    filterTransactions(expenses, { categoryId: categoryId.value, query: query.value, categoryNames: categoryNames.value, accountId: accountFilter.value, knownAccountIds: knownAccountIds.value, now: now.value }),
+    filterTransactions(filterSource.value, { categoryId: categoryFilterValue.value, query: query.value, categoryNames: categoryNames.value, accountId: accountFilter.value, knownAccountIds: knownAccountIds.value, now: now.value }),
     { now: now.value }
   )
 )
@@ -169,7 +179,7 @@ const description = computed(() =>
     cycle: cycleSelection.value,
     categoryId: categoryId.value,
     query: query.value,
-    categoryLabel: categoryId.value !== 'all' ? categoryFor(categoryId.value).name : null,
+    categoryLabel: categoryId.value !== 'all' ? (isGroupFilter.value ? `${categoryFilterName.value} (group)` : categoryFilterName.value) : null,
   })
 )
 const hasActiveFilters = computed(() => description.value.parts.length > 0 || accountFilter.value !== 'all')
@@ -430,7 +440,7 @@ const monthLine = computed(() => {
       <Card>
         <CardContent class="flex flex-col gap-1 p-4" data-testid="month-compare">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 class="m-0 text-sm font-semibold">{{ categoryId !== 'all' ? categoryFor(categoryId).name + ' this month so far' : 'This month so far' }}</h2>
+            <h2 class="m-0 text-sm font-semibold">{{ categoryId !== 'all' ? categoryFilterName + ' this month so far' : 'This month so far' }}</h2>
             <span class="text-xs text-muted-foreground" data-testid="month-last">Last month: {{ money(monthly.fullMonth.previous) }}</span>
           </div>
           <div class="amount text-2xl font-semibold">{{ money(monthly.monthToDate.current) }}</div>
@@ -475,10 +485,11 @@ const monthLine = computed(() => {
             <Label>Category</Label>
             <Select v-model="categoryId">
               <SelectTrigger data-testid="category-select" aria-label="Category">
-                <SelectValue>{{ categoryId === 'all' ? 'All categories' : `${categoryFor(categoryId).icon} ${categoryFor(categoryId).name}` }}</SelectValue>
+                <SelectValue>{{ categoryId === 'all' ? 'All categories' : isGroupFilter ? `All of ${categoryFilterName}` : `${categoryFor(categoryId).icon} ${categoryFor(categoryId).name}` }}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All categories</SelectItem>
+                <SelectItem v-for="g in groupOptions" :key="g.id" :value="g.id">All of {{ g.name }} ({{ g.categoryIds.length }})</SelectItem>
                 <SelectItem v-for="cat in sorted()" :key="cat.id" :value="cat.id">{{ cat.icon }} {{ cat.name }}</SelectItem>
               </SelectContent>
             </Select>

@@ -1,6 +1,7 @@
 import { reactive, watch } from 'vue'
 import { get, set, STORAGE_KEYS, registerState } from '../utils/storage.js'
 import { generateId } from '../utils/id.js'
+import { normalizeGroupName, groupKey } from '../utils/categoryGroups.js'
 
 const defaultCategories = [
   { id: 'cat-food', name: 'Food', icon: '🍔', color: '#5FAE86', isDefault: false, order: 0 },
@@ -49,7 +50,9 @@ export function useCategories() {
     return state.some((c) => c.id !== excludeId && c.name.trim().toLowerCase() === lower)
   }
 
-  function addCategory({ name, icon, color }) {
+  // `group` (optional): a short name shared by the categories reported together (utils/categoryGroups.js). No group = no field,
+  // so a category without one is stored exactly as before.
+  function addCategory({ name, icon, color, group }) {
     const trimmed = (name || '').trim()
     if (!trimmed) throw new Error('Category name is required')
     if (nameExists(trimmed)) throw new Error('A category with this name already exists')
@@ -62,6 +65,8 @@ export function useCategories() {
       order: state.length,
       createdAt: new Date().toISOString(),
     }
+    const g = normalizeGroupName(group)
+    if (g) category.group = g
     state.push(category)
     return category
   }
@@ -77,6 +82,39 @@ export function useCategories() {
     }
     if (patch.icon !== undefined) cat.icon = patch.icon
     if (patch.color !== undefined) cat.color = patch.color
+    if (patch.group !== undefined) {
+      const g = normalizeGroupName(patch.group)
+      if (g) cat.group = g
+      else delete cat.group
+    }
+  }
+
+  /**
+   * Renames a group on every category in it (a new name another group already has joins the two). An empty name takes the categories
+   * out of the group. Returns what changed, [{ id, group }] with each category's previous group, so the page can offer Undo.
+   */
+  function renameGroup(oldName, newName) {
+    const key = groupKey(oldName)
+    if (!key) return []
+    const g = normalizeGroupName(newName)
+    const changed = []
+    for (const c of state) {
+      if (groupKey(c.group) !== key) continue
+      changed.push({ id: c.id, group: c.group })
+      if (g) c.group = g
+      else delete c.group
+    }
+    return changed
+  }
+
+  /** Puts back the groups renameGroup() changed. */
+  function restoreGroups(changed) {
+    for (const { id, group } of changed || []) {
+      const c = findById(id)
+      if (!c) continue
+      if (group) c.group = group
+      else delete c.group
+    }
   }
 
   function reorder(orderedIds) {
@@ -97,7 +135,15 @@ export function useCategories() {
       throw new Error('Reassign expenses using this category before deleting it')
     }
     const idx = state.findIndex((c) => c.id === id)
-    if (idx !== -1) state.splice(idx, 1)
+    if (idx === -1) return null
+    const [removed] = state.splice(idx, 1)
+    return { category: JSON.parse(JSON.stringify(removed)), index: idx } // for Undo
+  }
+
+  /** Undo of a delete: the same category (same id, so sync brings the deleted record back) at its old place. */
+  function restoreCategory(removed) {
+    if (!removed?.category || findById(removed.category.id)) return
+    state.splice(Math.min(removed.index, state.length), 0, removed.category)
   }
 
   return {
@@ -107,8 +153,11 @@ export function useCategories() {
     getOtherCategory,
     addCategory,
     updateCategory,
+    renameGroup,
+    restoreGroups,
     reorder,
     canDelete,
     deleteCategory,
+    restoreCategory,
   }
 }
