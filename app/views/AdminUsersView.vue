@@ -1,11 +1,16 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
 import { Input } from '@/components/ui/input/index.js'
 import { Badge } from '@/components/ui/badge/index.js'
+import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription } from '@/components/ui/dialog/index.js'
+import { toast } from '@/components/ui/sonner/index.js'
 import AdminNav from '../components/AdminNav.vue'
-import { adminGet, useAdminLoad, when } from '../composables/useAdmin'
+import AdminLoading from '../components/AdminLoading.vue'
+import { adminGet, adminPatch, useAdminLoad, when } from '../composables/useAdmin'
+import { useAccount } from '../composables/useAccount'
+import { friendly } from '../lib/account/api'
 import { formatBytes } from '../utils/receipts.js'
 
 const search = ref('')
@@ -24,6 +29,45 @@ watch([search, role, status], () => {
 function go(p) {
   page.value = p
   load()
+}
+
+// Quick actions from the list: disable / enable and super admin / ordinary user, each after a confirmation that says what will
+// happen. They use the same PATCH route as the account's own page, so the server's rules are the same (audited, the admin cannot
+// change themself, the last super admin stays) and its refusal is shown in the dialog. The admin's own row has no actions.
+const account = useAccount()
+const myId = computed(() => account.profile?.id ?? '')
+const ACTIONS = {
+  disable: { patch: { disabled: true }, title: (u) => `Disable ${u.email}?`, body: 'They are signed out on every device at once and cannot sign in until the account is enabled again. Nothing they stored is removed.', confirm: 'Disable account', variant: 'destructive', done: 'Account disabled' },
+  enable: { patch: { disabled: false }, title: (u) => `Enable ${u.email}?`, body: 'They can sign in again with their own password.', confirm: 'Enable account', variant: 'default', done: 'Account enabled' },
+  promote: { patch: { role: 'superadmin' }, title: (u) => `Make ${u.email} a super admin?`, body: 'They will see this admin panel and can change, disable and delete other accounts. Like you, they still cannot read anyone\'s notes, receipts or Vault.', confirm: 'Make super admin', variant: 'destructive', done: 'Now a super admin' },
+  demote: { patch: { role: 'user' }, title: (u) => `Make ${u.email} an ordinary user?`, body: 'They lose access to the admin panel at once. Their own data is not touched.', confirm: 'Make ordinary user', variant: 'default', done: 'Now an ordinary user' },
+}
+const pendingAction = ref(null) // { user, kind }
+const acting = ref(false)
+const actionError = ref('')
+const action = computed(() => (pendingAction.value ? ACTIONS[pendingAction.value.kind] : null))
+function ask(user, kind) {
+  actionError.value = ''
+  pendingAction.value = { user, kind }
+}
+function closeDialog(open) {
+  if (!open && !acting.value) pendingAction.value = null
+}
+async function confirmAction() {
+  if (!pendingAction.value || acting.value) return
+  const { user, kind } = pendingAction.value
+  acting.value = true
+  actionError.value = ''
+  try {
+    await adminPatch('/api/admin/users/' + encodeURIComponent(user.id), ACTIONS[kind].patch)
+    pendingAction.value = null
+    toast(ACTIONS[kind].done)
+    await load()
+  } catch (e) {
+    actionError.value = friendly(e)
+  } finally {
+    acting.value = false
+  }
 }
 </script>
 
@@ -53,11 +97,13 @@ function go(p) {
       </div>
     </div>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
-    <Card v-if="data">
+    <AdminLoading v-else-if="loading && !data" label="Loading users" :columns="7" :rows="8" />
+    <div class="-my-2 h-[3px]"><AdminLoading v-if="loading && data" variant="bar" label="Updating" /></div>
+    <Card v-if="data" :class="loading && 'opacity-70 transition-opacity'" :aria-busy="loading">
       <CardContent class="overflow-x-auto pt-6" tabindex="0" role="region" aria-label="Table (scrolls sideways)">
         <table class="w-full text-sm">
           <thead>
-            <tr class="text-left text-muted-foreground"><th class="py-1 pr-4">Email</th><th class="pr-4">Name</th><th class="pr-4">Role</th><th class="pr-4">Status</th><th class="pr-4 text-right">Records</th><th class="pr-4 text-right">Stored</th><th>Last sync</th></tr>
+            <tr class="text-left text-muted-foreground"><th class="py-1 pr-4">Email</th><th class="pr-4">Name</th><th class="pr-4">Role</th><th class="pr-4">Status</th><th class="pr-4 text-right">Records</th><th class="pr-4 text-right">Stored</th><th class="pr-4">Last sync</th><th class="text-right">Actions</th></tr>
           </thead>
           <tbody>
             <tr v-for="u in data.users" :key="u.id" class="border-t border-border" data-testid="user-row">
@@ -67,9 +113,16 @@ function go(p) {
               <td class="pr-4"><Badge v-if="u.disabled" variant="warn">Disabled</Badge><span v-else>Enabled</span></td>
               <td class="amount pr-4 text-right">{{ u.records }}</td>
               <td class="amount pr-4 text-right">{{ formatBytes(u.bytes) }}</td>
-              <td>{{ when(u.lastSyncAt) }}</td>
+              <td class="pr-4">{{ when(u.lastSyncAt) }}</td>
+              <td class="py-1 text-right whitespace-nowrap">
+                <span v-if="u.id === myId" class="text-xs text-muted-foreground">You</span>
+                <span v-else class="inline-flex gap-1">
+                  <Button size="sm" variant="outline" :aria-label="(u.disabled ? 'Enable ' : 'Disable ') + u.email" :data-testid="u.disabled ? 'quick-enable' : 'quick-disable'" @click="ask(u, u.disabled ? 'enable' : 'disable')">{{ u.disabled ? 'Enable' : 'Disable' }}</Button>
+                  <Button size="sm" variant="ghost" :aria-label="(u.role === 'superadmin' ? 'Make user ' : 'Make admin ') + u.email" :data-testid="u.role === 'superadmin' ? 'quick-demote' : 'quick-promote'" @click="ask(u, u.role === 'superadmin' ? 'demote' : 'promote')">{{ u.role === 'superadmin' ? 'Make user' : 'Make admin' }}</Button>
+                </span>
+              </td>
             </tr>
-            <tr v-if="!data.users.length"><td colspan="7" class="py-2 text-muted-foreground">No users match.</td></tr>
+            <tr v-if="!data.users.length"><td colspan="8" class="py-2 text-muted-foreground">No users match.</td></tr>
           </tbody>
         </table>
       </CardContent>
@@ -79,5 +132,20 @@ function go(p) {
       <span>Page {{ data.page }} of {{ data.pages }} ({{ data.total }} users)</span>
       <Button variant="outline" size="sm" :disabled="data.page >= data.pages || loading" @click="go(data.page + 1)">Next</Button>
     </div>
+
+    <Dialog :open="pendingAction !== null" @update:open="closeDialog">
+      <DialogContent v-if="pendingAction && action" class="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{{ action.title(pendingAction.user) }}</DialogTitle>
+          <DialogDescription>{{ action.body }}</DialogDescription>
+        </DialogHeader>
+        <p v-if="actionError" class="m-0 text-sm text-destructive" role="alert" data-testid="quick-error">{{ actionError }}</p>
+        <p class="m-0 text-xs text-muted-foreground">This change is written to the audit log.</p>
+        <DialogFooter>
+          <Button variant="outline" :disabled="acting" @click="closeDialog(false)">Cancel</Button>
+          <Button :variant="action.variant" :disabled="acting" data-testid="quick-confirm" @click="confirmAction">{{ acting ? 'Saving…' : action.confirm }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

@@ -3,11 +3,12 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/index.js'
 import AdminNav from '../components/AdminNav.vue'
+import AdminLoading from '../components/AdminLoading.vue'
 import { adminGet, useAdminLoad, minor } from '../composables/useAdmin'
 
 const route = useRoute()
 const userId = computed(() => (typeof route.query.userId === 'string' ? route.query.userId : ''))
-const { data, error } = useAdminLoad(() => adminGet('/api/admin/expenses' + (userId.value ? '?userId=' + encodeURIComponent(userId.value) : '')))
+const { data, error, loading } = useAdminLoad(() => adminGet('/api/admin/expenses' + (userId.value ? '?userId=' + encodeURIComponent(userId.value) : '')))
 </script>
 
 <template>
@@ -15,6 +16,7 @@ const { data, error } = useAdminLoad(() => adminGet('/api/admin/expenses' + (use
     <AdminNav />
     <p class="m-0 text-sm text-muted-foreground">{{ userId ? 'One account.' : 'All accounts.' }} Months are the local days the accounts' own apps recorded. Amounts, dates and categories only.</p>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
+    <AdminLoading v-else-if="loading && !data" label="Loading expenses" :columns="5" />
     <template v-if="data">
       <Card>
         <CardHeader><CardTitle class="text-base">By month</CardTitle></CardHeader>

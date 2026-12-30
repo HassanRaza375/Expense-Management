@@ -5,7 +5,7 @@ import { addUser, fakeServer, newDevice } from "./accountMocks";
 import { PAGES, seedScript, type Theme } from "./seed";
 import { EMAIL, PASSWORD, closeAll, signIn, waitSynced } from "./syncHelpers";
 
-// Accessibility (axe-core, WCAG 2.0/2.1 A and AA rules, including colour contrast) on every route: the 21 pages in both themes, and the account and admin pages.
+// Accessibility (axe-core, WCAG 2.0/2.1 A and AA rules, including colour contrast) on every route: the 22 pages in both themes, and the account and admin pages.
 // A violation fails the test with its rule, the elements and the fix, so nothing is waived here: a rule is only ever switched off with a reason written next to it.
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const DISABLED_RULES: string[] = []; // none

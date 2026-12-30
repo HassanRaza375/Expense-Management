@@ -1,6 +1,7 @@
 <script setup>
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/index.js'
 import AdminNav from '../components/AdminNav.vue'
+import AdminLoading from '../components/AdminLoading.vue'
 import { adminGet, useAdminLoad, minor } from '../composables/useAdmin'
 import { formatBytes } from '../utils/receipts.js'
 
@@ -11,7 +12,7 @@ const { data, error, loading } = useAdminLoad(() => adminGet('/api/admin/overvie
   <div class="flex max-w-5xl flex-col gap-4" data-testid="admin-overview">
     <AdminNav />
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
-    <p v-else-if="loading" class="m-0 text-sm text-muted-foreground">Loading...</p>
+    <AdminLoading v-else-if="loading" variant="stats" label="Loading the overview" />
     <template v-else-if="data">
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Card v-for="s in [['Users', data.users], ['Super admins', data.superAdmins], ['Disabled', data.disabled], ['Synced in the last 7 days', data.activeLast7Days], ['Records', data.records], ['Stored', formatBytes(data.bytes)]]" :key="s[0]">

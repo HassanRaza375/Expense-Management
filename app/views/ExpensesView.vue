@@ -76,7 +76,7 @@ const customEnd = ref('')
 // A link such as /expenses?account=none&cycle=all (the Accounts page's "Review expenses") pre-sets these two filters.
 const route = useRoute()
 const cycleChoice = ref(route.query.cycle === 'all' ? 'all' : 'current') // 'all' | 'current' | 'previous' | 'c:<startKey>'
-const categoryId = ref('all')
+const categoryId = ref(typeof route.query.category === 'string' && route.query.category ? route.query.category : 'all') // /expenses?category=<id>: the Dashboard's and the Spending page's category links
 const accountFilter = ref(typeof route.query.account === 'string' && route.query.account ? route.query.account : 'all') // 'all' | ACCOUNT_NONE (Unassigned) | an account id (only offered once an account exists)
 const sortMode = ref('newest')
 const query = ref('')

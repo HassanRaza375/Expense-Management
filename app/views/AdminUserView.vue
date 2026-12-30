@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label/index.js'
 import { Badge } from '@/components/ui/badge/index.js'
 import { toast } from '@/components/ui/sonner/index.js'
 import AdminNav from '../components/AdminNav.vue'
+import AdminLoading from '../components/AdminLoading.vue'
 import { adminGet, adminPatch, adminDelete, adminPost, useAdminLoad, minor, when } from '../composables/useAdmin'
 import { friendly } from '../lib/account/api'
 import { formatBytes } from '../utils/receipts.js'
@@ -15,7 +16,7 @@ import { formatBytes } from '../utils/receipts.js'
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => String(route.params.id))
-const { data, error, load } = useAdminLoad(() => adminGet('/api/admin/users/' + encodeURIComponent(id.value)))
+const { data, error, loading, load } = useAdminLoad(() => adminGet('/api/admin/users/' + encodeURIComponent(id.value)))
 
 const form = ref({ name: '', email: '', role: 'user', disabled: false })
 watch(
@@ -63,6 +64,8 @@ const remove = () =>
   <div class="flex max-w-5xl flex-col gap-4" data-testid="admin-user">
     <AdminNav />
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
+    <AdminLoading v-else-if="loading && !data" variant="detail" label="Loading this account" />
+    <div class="-my-2 h-[3px]"><AdminLoading v-if="loading && data" variant="bar" label="Updating" /></div>
     <template v-if="data">
       <Card>
         <CardHeader>
