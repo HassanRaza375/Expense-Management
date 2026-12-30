@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
 import AdminNav from '../components/AdminNav.vue'
+import AdminLoading from '../components/AdminLoading.vue'
 import { adminGet, useAdminLoad, when } from '../composables/useAdmin'
 
 const page = ref(1)
@@ -28,6 +29,8 @@ const describe = (s) => {
     <AdminNav />
     <p class="m-0 text-sm text-muted-foreground">Every change an admin makes: who, what, when, and a summary of the account fields that changed. Never notes or other private content.</p>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
+    <AdminLoading v-else-if="loading && !data" label="Loading the audit log" :columns="4" :rows="8" />
+    <div class="-my-2 h-[3px]"><AdminLoading v-if="loading && data" variant="bar" label="Updating" /></div>
     <Card v-if="data">
       <CardContent class="overflow-x-auto pt-6" tabindex="0" role="region" aria-label="Table (scrolls sideways)">
         <table class="w-full text-sm">

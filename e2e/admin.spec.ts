@@ -168,6 +168,44 @@ plain.describe("what the admin can change", () => {
     await closeAll(A);
   });
 
+  plain("from the Users list: disable, enable and change the role after a confirmation; Cancel changes nothing; the admin's own row has no actions", async ({ browser }) => {
+    const server = fakeServer();
+    const reader = addUser(server, EMAIL);
+    addUser(server, ADMIN, PASSWORD, "Boss", "superadmin");
+    const A = await adminDevice(browser, server);
+    await A.page.goto("/admin/users");
+    const row = (email: string) => A.page.getByTestId("user-row").filter({ hasText: email });
+    await expect(row(ADMIN)).toContainText("You");
+    await expect(row(ADMIN).getByRole("button")).toHaveCount(0);
+    const confirm = async (testId: string, check: () => unknown, value: unknown) => {
+      await row(EMAIL).getByTestId(testId).click();
+      await expect(A.page.getByRole("dialog")).toBeVisible();
+      await A.page.getByTestId("quick-confirm").click();
+      await expect.poll(check).toBe(value);
+      await expect(A.page.getByRole("dialog")).toHaveCount(0);
+    };
+    // Cancel: nothing changes and nothing is audited
+    await row(EMAIL).getByTestId("quick-disable").click();
+    await expect(A.page.getByRole("dialog")).toContainText("signed out on every device");
+    await A.page.getByRole("button", { name: "Cancel" }).click();
+    await expect(A.page.getByRole("dialog")).toHaveCount(0);
+    expect(server.admin!.accounts.get(reader.id)!.disabled).toBe(false);
+    expect(server.admin!.auditLog.length).toBe(0);
+
+    await confirm("quick-disable", () => server.admin!.accounts.get(reader.id)!.disabled, true);
+    await expect(row(EMAIL)).toContainText("Disabled");
+    await confirm("quick-enable", () => server.admin!.accounts.get(reader.id)!.disabled, false);
+    await confirm("quick-promote", () => server.admin!.accounts.get(reader.id)!.role, "superadmin");
+    await expect(row(EMAIL)).toContainText("Super admin");
+    await confirm("quick-demote", () => server.admin!.accounts.get(reader.id)!.role, "user");
+
+    await A.page.goto("/admin/audit");
+    await expect(A.page.getByTestId("audit-row")).toHaveCount(4);
+    for (const action of ["user.disable", "user.enable", "user.role"]) await expect(A.page.getByTestId("admin-audit")).toContainText(action);
+    expect(A.problems).toEqual([]);
+    await closeAll(A);
+  });
+
   plain("an admin cannot demote, disable or delete themselves, and the last super admin is protected", async ({ browser }) => {
     const server = fakeServer();
     const boss = addUser(server, ADMIN, PASSWORD, "Boss", "superadmin");

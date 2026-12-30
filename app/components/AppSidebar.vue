@@ -1,7 +1,7 @@
 <script setup>
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ShieldCheck, UserRound, LayoutDashboard, Receipt, Banknote, Landmark, Scale, PiggyBank, ReceiptText, Repeat, Tags, Target, Lock, Package, Bike, HandCoins, ChartCandlestick, Settings, Sun, Moon, BookText } from '@lucide/vue'
+import { ShieldCheck, UserRound, LayoutDashboard, Receipt, Banknote, Landmark, Scale, PiggyBank, ReceiptText, Repeat, Tags, Target, Lock, Package, Bike, HandCoins, ChartCandlestick, Settings, Sun, Moon, BookText, ChartPie } from '@lucide/vue'
 import { useSettings } from '../composables/useSettings.js'
 import { accountsEnabled, useAccount, refresh as refreshAccount } from '../composables/useAccount'
 import { isUserCacheActive } from '../utils/storage.js'
@@ -28,6 +28,7 @@ const accountsOn = accountsEnabled()
 const baseItems = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/expenses', label: 'Expenses', icon: Receipt },
+  { path: '/spending', label: 'Spending', icon: ChartPie },
   { path: '/income', label: 'Income', icon: Banknote },
   { path: '/accounts', label: 'Accounts', icon: Landmark },
   { path: '/net-worth', label: 'Net worth', icon: Scale },

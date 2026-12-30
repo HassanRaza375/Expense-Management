@@ -1,10 +1,11 @@
 <script setup>
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/index.js'
 import AdminNav from '../components/AdminNav.vue'
+import AdminLoading from '../components/AdminLoading.vue'
 import { adminGet, useAdminLoad } from '../composables/useAdmin'
 import { formatBytes } from '../utils/receipts.js'
 
-const { data, error } = useAdminLoad(() => adminGet('/api/admin/storage'))
+const { data, error, loading } = useAdminLoad(() => adminGet('/api/admin/storage'))
 </script>
 
 <template>
@@ -12,6 +13,7 @@ const { data, error } = useAdminLoad(() => adminGet('/api/admin/storage'))
     <AdminNav />
     <p class="m-0 text-sm text-muted-foreground">Counts and sizes only. Receipt images and file names are never shown.</p>
     <p v-if="error" class="m-0 text-sm text-destructive" role="alert">{{ error }}</p>
+    <AdminLoading v-else-if="loading && !data" label="Loading receipts and storage" :columns="5" />
     <Card v-if="data">
       <CardHeader><CardTitle class="text-base">{{ data.receipts }} receipts, {{ formatBytes(data.receiptBytes) }}; records {{ formatBytes(data.recordBytes) }}</CardTitle></CardHeader>
       <CardContent class="overflow-x-auto" tabindex="0" role="region" aria-label="Table (scrolls sideways)">
