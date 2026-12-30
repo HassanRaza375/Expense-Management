@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { BellRing, Wrench, ReceiptText, ChevronRight } from '@lucide/vue'
+import { BellRing, Wrench, ReceiptText, ChevronRight, Layers } from '@lucide/vue'
 import { useBudget } from '../composables/useBudget.js'
 import { useSettings } from '../composables/useSettings.js'
 import { useRecurring } from '../composables/useRecurring.js'
@@ -26,6 +26,7 @@ import { formatCurrency } from '../utils/currency.js'
 import { formatDate } from '../utils/date.js'
 import { adjacentCycle, dayInRange, formatDayKey, localDayKey, sortTransactions } from '../utils/reporting.js'
 import { categoryChanges } from '../utils/spending.js'
+import { hasGroups, rollUp, describeBucket } from '../utils/categoryGroups.js'
 import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
 import CycleRail from '../components/CycleRail.vue'
@@ -81,12 +82,14 @@ const previousCycleList = computed(() => {
   const prev = adjacentCycle(budget.cycleRange.value, resetDay.value, -1)
   return expenses.filter((e) => dayInRange(e.date, prev))
 })
+// with groups, a grouped category counts under its group here (utils/categoryGroups.js): "Transport" rather than Fuel, Bike work and Travel
+const asBuckets = (records) => (hasGroups(categoryList) ? rollUp(records, categoryList) : records)
 const categoryRows = computed(() => {
-  const rows = categoryChanges(budget.cycleExpenses.value, previousCycleList.value).filter((r) => r.net > 0)
+  const rows = categoryChanges(asBuckets(budget.cycleExpenses.value), asBuckets(previousCycleList.value)).filter((r) => r.net > 0)
   const top = rows[0]?.net || 1
   return rows.map((r) => ({
     ...r,
-    category: findCategory(r.categoryId) || { name: r.categoryId === null ? 'No category' : 'Deleted category', icon: '', color: '#8FA0AC' },
+    category: describeBucket(r.categoryId, categoryList) || { name: r.categoryId === null ? 'No category' : 'Deleted category', icon: '', color: '#8FA0AC', isGroup: false, members: [] },
     width: Math.max((r.net / top) * 100, 2),
   }))
 })
@@ -289,8 +292,9 @@ function handleSnooze() {
                 data-testid="dashboard-category"
               >
                 <span class="flex items-center gap-2 text-sm">
-                  <span aria-hidden="true">{{ r.category.icon }}</span>
-                  <span class="min-w-0 flex-1 truncate font-medium">{{ r.category.name }}</span>
+                  <Layers v-if="r.category.isGroup" class="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span v-else aria-hidden="true">{{ r.category.icon }}</span>
+                  <span class="min-w-0 flex-1 truncate"><span class="font-medium">{{ r.category.name }}</span><span v-if="r.category.isGroup" class="ml-1.5 text-xs text-muted-foreground">{{ r.category.members.join(', ') }}</span></span>
                   <span v-if="r.change !== null" class="text-xs" :class="r.change > 0 ? 'text-status-warn' : 'text-status-good'">{{ pct(r.change) }} vs last cycle</span>
                   <span v-else-if="r.previousNet <= 0" class="text-xs text-muted-foreground">new this cycle</span>
                   <span class="amount w-24 text-right font-semibold">{{ money(r.net) }}</span>

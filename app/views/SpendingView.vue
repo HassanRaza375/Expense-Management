@@ -8,6 +8,7 @@ import { useRecurring } from '../composables/useRecurring.js'
 import { useBudget } from '../composables/useBudget.js'
 import { formatCurrency } from '../utils/currency.js'
 import { summarize, categoryBreakdown, dailySeries, weeklySeries } from '../utils/reporting.js'
+import { hasGroups, rollUp, describeBucket } from '../utils/categoryGroups.js'
 import { monthKeys, inLastMonths, splitOneOffs, monthsTracked, monthlyByCategory, categoryMonthly, weekdayTotals, recurringCost, monthLabel, REST_ID } from '../utils/spending.js'
 import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
@@ -23,7 +24,7 @@ import TrendChart from '../components/TrendChart.vue'
 // Expenses and Budget pages, so totals here always match theirs for the same records.
 const router = useRouter()
 const { expenses } = useExpenses()
-const { findById } = useCategories()
+const { categories } = useCategories()
 const { settings } = useSettings()
 const { recurring: templates } = useRecurring()
 const budget = useBudget()
@@ -33,8 +34,13 @@ const GREY = '#8FA0AC'
 function categoryFor(id) {
   if (id === REST_ID) return { name: 'Everything else', color: GREY, icon: '' }
   if (id === null || id === undefined) return { name: 'No category', color: GREY, icon: '' }
-  return findById(id) || { name: 'Deleted category', color: GREY, icon: '❓' }
+  return describeBucket(id, categories) || { name: 'Deleted category', color: GREY, icon: '❓' } // a category, or a group's bucket
 }
+
+// Groups or single categories (utils/categoryGroups.js). With groups, they are shown first: that is why they were made.
+const canGroup = computed(() => hasGroups(categories))
+const view = ref(hasGroups(categories) ? 'groups' : 'categories')
+const byGroup = computed(() => canGroup.value && view.value === 'groups')
 
 // ---- controls (page state only; nothing is saved)
 const months = ref('6')
@@ -44,7 +50,7 @@ const now = new Date()
 
 const windowList = computed(() => inLastMonths(expenses, monthCount.value, now))
 const split = computed(() => splitOneOffs(windowList.value, threshold.value))
-const list = computed(() => split.value.everyday)
+const list = computed(() => (byGroup.value ? rollUp(split.value.everyday, categories) : split.value.everyday))
 const keys = computed(() => monthKeys(monthCount.value, now))
 const crossesYear = computed(() => keys.value[0].slice(0, 4) !== keys.value[keys.value.length - 1].slice(0, 4))
 const labelOf = (k) => monthLabel(k, { year: crossesYear.value && k.endsWith('-01') })
@@ -145,6 +151,15 @@ const describeStacked = computed(() => stacked.value.months.map((m, i) => `${mon
             </TabsList>
           </Tabs>
         </div>
+        <div v-if="canGroup" class="flex flex-col gap-1">
+          <span id="sp-view-label" class="text-xs text-muted-foreground">Show</span>
+          <Tabs v-model="view" aria-labelledby="sp-view-label">
+            <TabsList>
+              <TabsTrigger value="groups" data-testid="view-groups">Groups</TabsTrigger>
+              <TabsTrigger value="categories" data-testid="view-categories">Categories</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
         <div class="flex flex-col gap-1">
           <Label for="sp-threshold" class="text-xs font-normal text-muted-foreground">Leave out single payments above</Label>
           <Input id="sp-threshold" v-model="threshold" type="number" inputmode="decimal" min="0" step="any" placeholder="No limit" class="w-40" data-testid="one-off-threshold" />
@@ -180,7 +195,7 @@ const describeStacked = computed(() => stacked.value.months.map((m, i) => `${mon
       <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardContent class="flex flex-col gap-3 p-4">
-            <h2 class="m-0 text-sm font-semibold">By category</h2>
+            <h2 class="m-0 text-sm font-semibold">{{ byGroup ? 'By group' : 'By category' }}</h2>
             <DonutChart :segments="donutSegments" empty-text="No spending in this period" />
             <ul class="m-0 flex list-none flex-col gap-1 p-0" data-testid="category-list">
               <li v-for="r in visibleBreakdown" :key="String(r.categoryId)">
@@ -207,7 +222,7 @@ const describeStacked = computed(() => stacked.value.months.map((m, i) => `${mon
         <Card>
           <CardContent class="flex flex-col gap-3 p-4">
             <h2 class="m-0 text-sm font-semibold">Month by month</h2>
-            <p class="m-0 text-xs text-muted-foreground">Your five largest categories; the rest are grouped as “Everything else”.</p>
+            <p class="m-0 text-xs text-muted-foreground">Your five largest {{ byGroup ? 'groups and categories' : 'categories' }}; the rest are put together as “Everything else”.</p>
             <BarChart :labels="stacked.months.map(labelOf)" :series="stackedSeries" stacked :height="320" :aria-label="'Spending per month: ' + describeStacked" />
           </CardContent>
         </Card>
@@ -217,9 +232,9 @@ const describeStacked = computed(() => stacked.value.months.map((m, i) => `${mon
       <Card id="category-trend" class="scroll-mt-4" data-testid="category-trend">
         <CardContent class="flex flex-col gap-4 p-4">
           <div class="flex flex-wrap items-end justify-between gap-3">
-            <h2 class="m-0 text-sm font-semibold">One category over time</h2>
+            <h2 class="m-0 text-sm font-semibold">{{ byGroup ? 'One group or category over time' : 'One category over time' }}</h2>
             <div v-if="breakdown.length" class="flex flex-col gap-1">
-              <Label for="sp-category" class="text-xs font-normal text-muted-foreground">Category</Label>
+              <Label for="sp-category" class="text-xs font-normal text-muted-foreground">{{ byGroup ? 'Group or category' : 'Category' }}</Label>
               <select id="sp-category" v-model="selectValue" class="h-9 min-w-44 rounded-md border border-input bg-transparent px-2 text-sm" data-testid="trend-category">
                 <option v-for="r in breakdown" :key="String(r.categoryId)" :value="r.categoryId === null ? '' : r.categoryId">{{ r.category.name }}</option>
               </select>

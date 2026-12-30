@@ -524,6 +524,13 @@ Additive only; no change to stored expense shape in the first pass.
 - **Tests:** `npm run verify` green: build, lint, node 351 (18 new in `insight-engine.test.mjs`, every expected figure worked out by hand), Vitest 321, 4 time zones (327 each), Playwright 255 (12 new: `e2e/insights.spec.ts` 5, and `/insights` in the routes and axe page lists).
 - **Not done (next):** category groups and merging, a category suggested from the note, per-category budget suggestions, insights for income and investments.
 
+### Session 24 - 2026-12-30 (category groups and merging categories)
+- Branch `nuxt-category-groups`. Owner asked for category groups and merging categories (the export showed bike costs spread over Fuel, Travel, Bike work and Other, and Milk filed both as Milk and under Food).
+- **Groups (D68):** an optional `group` name on a category, set in the category's Edit dialog (with the existing names suggested); the Categories page shows each group with its categories, Add to group, Rename (a name another group has joins the two) and Ungroup, both with Undo. Reports add a group up: the Spending page (Groups or Categories; groups first), the Dashboard's Where it went (the group with its members named) and the Expenses filter (All of <group>, also opened from those links). No new key, collection or server change; a category without a group is stored as before.
+- **Merging (D68):** Merge on any category (not the default Other): choose the target, see exactly what moves (expenses and refunds, recurring payments, the budget added to the target's, a group joined or left), then a safety snapshot, the move, and Undo. Deleting a category in use goes through the same dialog. **Found while building:** the old reassign-and-delete moved expenses only, so a recurring payment kept a deleted category (and created expenses in it) and its budget was orphaned; both now move.
+- **Tests:** `npm run verify` green: build, lint, node 366 (15 new: `category-groups.test.mjs` for the pure rules, including that no record or amount is lost and Undo restores the exact state, and `category-store.test.mjs` for the stored shape, the snapshot and Undo through the composables), Vitest 321, 4 time zones, Playwright 258 (3 new in `e2e/categories.spec.ts`, with axe on the open merge dialog).
+- **Not done (next):** a category suggested from the note while typing, groups in Insights and in budgets, merging two groups in one step (renaming one to the other's name already does it).
+
 ## J. Next recommended action
 
 **Protect your data before the first start of this version (it stamps data version 3):**
