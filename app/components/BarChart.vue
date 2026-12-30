@@ -4,7 +4,7 @@ import { useSettings } from '@/composables/useSettings.js'
 import { formatCurrency } from '../utils/currency.js'
 
 // A bar chart for money: one series, or several stacked (month by month per category). Presentation only.
-// The wrapper carries a written summary (ariaLabel) for screen readers; the numbers are also in the page's own text.
+// The figure carries a written summary (ariaLabel) for screen readers; the numbers are also in the page's own text.
 const props = defineProps({
   labels: { type: Array, required: true }, // x-axis labels, already formatted
   series: { type: Array, required: true }, // [{ name, data: [numbers], color }]
@@ -51,8 +51,10 @@ const options = computed(() => ({
 </script>
 
 <template>
-  <div class="flex items-center justify-center" :style="{ minHeight: height + 'px' }" role="img" :aria-label="ariaLabel">
+  <!-- a figure with a caption for screen readers, not role="img": the chart's legend is interactive, and an image cannot contain controls -->
+  <figure class="m-0 flex items-center justify-center" :style="{ minHeight: height + 'px' }">
+    <figcaption class="sr-only">{{ ariaLabel }}</figcaption>
     <apexchart v-if="hasData" class="w-full" type="bar" :height="height" :options="options" :series="apexSeries" />
     <div v-else class="text-sm text-muted-foreground">{{ emptyText }}</div>
-  </div>
+  </figure>
 </template>

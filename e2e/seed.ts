@@ -47,11 +47,12 @@ export function seedScript(opts: { theme?: Theme; meta?: unknown; data?: boolean
 })();`;
 }
 
-/** The 22 app pages with the title the header shows. */
+/** The 23 app pages with the title the header shows. */
 export const PAGES: Array<[path: string, title: string]> = [
   ["/dashboard", "Dashboard"],
   ["/expenses", "Expenses"],
   ["/spending", "Spending"],
+  ["/insights", "Insights"],
   ["/income", "Income"],
   ["/accounts", "Accounts"],
   ["/accounts/acc1", "Account"],
