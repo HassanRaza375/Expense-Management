@@ -58,9 +58,17 @@ export function useRecurring() {
     if (tpl) tpl.active = !tpl.active
   }
 
+  // returns what Undo needs: the template (same id, so sync brings it back) and its place
   function deleteTemplate(id) {
     const idx = state.findIndex((r) => r.id === id)
-    if (idx !== -1) state.splice(idx, 1)
+    if (idx === -1) return null
+    const [removed] = state.splice(idx, 1)
+    return { template: JSON.parse(JSON.stringify(removed)), index: idx }
+  }
+
+  function restoreTemplate(removed) {
+    if (!removed?.template || findById(removed.template.id)) return
+    state.splice(Math.min(removed.index, state.length), 0, removed.template)
   }
 
   function effectiveDueDate(tpl, cycleStart) {
@@ -104,6 +112,7 @@ export function useRecurring() {
     updateTemplate,
     togglePause,
     deleteTemplate,
+    restoreTemplate,
     effectiveDueDate,
     getPending,
     stampConfirmed,

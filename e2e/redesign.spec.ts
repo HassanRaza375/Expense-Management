@@ -1,0 +1,67 @@
+import { test, expect } from "./fixtures";
+import { seedScript } from "./seed";
+
+// The redesign's list-first pages (D70 and on), production build, guest mode, the standard seed.
+const PHONE = { width: 390, height: 844 };
+
+test("Expenses: the first entries are on the first phone screen; filters open on request and are counted", async ({ page, context }) => {
+  await context.addInitScript(seedScript());
+  await page.setViewportSize(PHONE);
+  await page.goto("/expenses");
+  const first = page.getByTestId("row").first();
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())!.y).toBeLessThan(PHONE.height);
+  await expect(page.getByTestId("period-select")).toBeHidden();
+  const toggle = page.getByTestId("filters-toggle");
+  await expect(toggle).toContainText("1"); // the current cycle, the default
+  await toggle.click();
+  await expect(page.getByTestId("period-select")).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.getByTestId("more-figures").locator("summary").click();
+  await expect(page.getByTestId("more-figures")).toContainText("Largest expense");
+});
+
+test("Bills: one summary line, filters behind a button, Mark paid in words", async ({ page, context }) => {
+  await context.addInitScript(seedScript());
+  await page.goto("/bills");
+  await expect(page.getByTestId("bills-summary")).toContainText("₨ 2,000");
+  await expect(page.getByTestId("bills-summary")).toContainText("1 overdue");
+  await expect(page.getByRole("button", { name: /^Mark paid: Home power/ })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Bill type" })).toBeHidden();
+});
+
+test("Recurring: plain words, a status per payment, the monthly total, and Delete with Undo", async ({ page, context }) => {
+  await context.addInitScript(seedScript());
+  await page.goto("/recurring");
+  await expect(page.getByRole("heading", { name: "Recurring payments" })).toBeVisible();
+  await expect(page.getByTestId("recurring-total")).toContainText("₨ 3,000 a month");
+  await expect(page.locator("main")).toContainText("every month on the 1st");
+  await expect(page.locator("main")).not.toContainText("lead 0d");
+  await expect(page.getByTestId("recurring-status")).toHaveText("To confirm");
+  await page.getByTestId("delete-recurring").click();
+  await expect(page.getByTestId("recurring-status")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("recurring-status")).toHaveCount(1);
+});
+
+test("Budget: a category without a budget is never shown as over; setting one moves it to the budget list", async ({ page, context }) => {
+  await context.addInitScript(seedScript());
+  await page.goto("/budget");
+  await expect(page.getByTestId("budget-row")).toHaveCount(0);
+  const food = page.getByTestId("no-budget-row").filter({ hasText: "Food" });
+  await expect(food).toBeVisible();
+  await food.getByRole("button", { name: /for Food$/ }).click();
+  await page.getByLabel("Budget for Food").fill("5000");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByTestId("budget-row").filter({ hasText: "Food" })).toContainText("of ₨ 5,000");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("hisaab:settings")!).categoryBudgets)).toEqual({ "cat-food": 5000 });
+});
+
+test("Budget with no overall budget: a suggestion from the usual cycle can be used", async ({ page, context }) => {
+  await context.addInitScript(seedScript({ script: `{ const s = JSON.parse(localStorage.getItem('hisaab:settings')); s.overallBudget = 0; localStorage.setItem('hisaab:settings', JSON.stringify(s)); }` }));
+  await page.goto("/budget");
+  await expect(page.getByTestId("overall-input")).toBeVisible();
+  await page.getByTestId("overall-input").fill("12000");
+  await page.getByRole("button", { name: "Save" }).first().click();
+  await expect(page.getByTestId("overall-budget")).toContainText("of ₨ 12,000");
+});

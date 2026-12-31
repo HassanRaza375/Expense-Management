@@ -13,12 +13,9 @@ import {
   Smartphone,
   Home,
   FileText,
-  Wallet,
-  CalendarClock,
-  CircleCheck,
-  AlertTriangle,
   TrendingUp,
   Gauge,
+  SlidersHorizontal,
 } from '@lucide/vue'
 import { useBills, useConnections, BILL_TYPES, BILL_STATUSES, MAX_ELECTRICITY_CONNECTIONS } from '../composables/useBills.js'
 import { useMeterReadings } from '../composables/useMeterReadings.js'
@@ -68,6 +65,8 @@ const filterType = ref('all')
 const filterConnection = ref('all')
 const filterStatus = ref('all')
 const searchText = ref('')
+const billFiltersOpen = ref(false)
+const billFilterCount = computed(() => [filterType.value, filterConnection.value, filterStatus.value].filter((v) => v !== 'all').length)
 
 const filteredBills = computed(() => {
   let list = bills.sortedByDueDate()
@@ -196,16 +195,22 @@ function latestReadingFor(connectionId) {
       </TabsList>
 
       <TabsContent value="bills" class="flex flex-col gap-4">
-        <section class="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <StatCard :icon="Wallet" label="Outstanding" :value="formatCurrency(bills.outstandingAmount(), settings.currencySymbol)" />
-          <StatCard :icon="CalendarClock" label="Due this month" :value="String(bills.billsDueThisMonth().length)" />
-          <StatCard :icon="CircleCheck" label="Paid this month" :value="formatCurrency(bills.paidThisMonth(), settings.currencySymbol)" />
-          <StatCard :icon="FileText" label="Unpaid bills" :value="String(bills.unpaidCount())" />
-          <StatCard :icon="AlertTriangle" label="Overdue" :value="String(bills.overdueCount())" :status="bills.overdueCount() > 0 ? 'over' : ''" />
-        </section>
-
+        <!-- one summary line instead of five cards; filters behind one button (redesign phase 2, D70) -->
         <Card>
-          <CardContent class="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center">
+          <CardContent class="flex flex-col gap-3 p-4">
+            <p class="m-0 text-sm" data-testid="bills-summary">
+              <span class="amount text-2xl font-semibold">{{ formatCurrency(bills.outstandingAmount(), settings.currencySymbol) }}</span>
+              <span class="text-muted-foreground"> to pay</span>
+              <span v-if="bills.overdueCount()" class="text-status-over"> · {{ bills.overdueCount() }} overdue</span>
+              <span class="text-muted-foreground"> · {{ bills.billsDueThisMonth().length }} due this month · {{ formatCurrency(bills.paidThisMonth(), settings.currencySymbol) }} paid this month</span>
+            </p>
+            <div class="flex gap-2">
+              <Input v-model="searchText" type="search" placeholder="Search connection, bill #, notes…" aria-label="Search bills" class="min-w-0 flex-1" />
+              <Button variant="outline" :aria-expanded="billFiltersOpen" aria-controls="bill-filters" @click="billFiltersOpen = !billFiltersOpen">
+                <SlidersHorizontal class="h-4 w-4" aria-hidden="true" /> Filters<span v-if="billFilterCount" class="ml-0.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{{ billFilterCount }}</span>
+              </Button>
+            </div>
+            <div v-show="billFiltersOpen" id="bill-filters" class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Select v-model="filterType">
               <SelectTrigger class="w-full sm:w-40" aria-label="Bill type"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -228,7 +233,7 @@ function latestReadingFor(connectionId) {
                 <SelectItem value="overdue">Overdue</SelectItem>
               </SelectContent>
             </Select>
-            <Input v-model="searchText" type="text" placeholder="Search connection, bill #, notes..." class="w-full sm:w-56" />
+            </div>
           </CardContent>
         </Card>
 
@@ -250,8 +255,8 @@ function latestReadingFor(connectionId) {
               <div class="ml-auto flex items-center gap-2">
                 <div class="amount font-semibold whitespace-nowrap">{{ formatCurrency(bill.amount + (bill.arrears || 0), settings.currencySymbol) }}</div>
                 <div class="flex gap-1">
-                  <Button v-if="bill.status !== 'paid' && bill.status !== 'cancelled'" variant="ghost" size="icon" title="Mark paid" @click="openMarkPaid(bill)">
-                    <CheckCircle2 class="h-4 w-4" />
+                  <Button v-if="bill.status !== 'paid' && bill.status !== 'cancelled'" variant="outline" size="sm" :aria-label="'Mark paid: ' + connectionName(bill.connectionId) + ' ' + bill.billingMonth" @click="openMarkPaid(bill)">
+                    <CheckCircle2 class="h-4 w-4" aria-hidden="true" /> Mark paid
                   </Button>
                   <Button variant="ghost" size="icon" title="Edit" @click="openEditBill(bill)"><Pencil class="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" title="Delete" data-testid="delete-bill" @click="askDeleteBill(bill)"><Trash2 class="h-4 w-4" /></Button>
