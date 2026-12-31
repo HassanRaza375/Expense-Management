@@ -41,7 +41,7 @@ test("phone: the bottom bar goes to the daily pages, marks where you are, and Mo
   await expect(page.locator("header .font-display")).toHaveText("Budget");
   // the last thing on a page is never hidden behind the bar
   await page.goto("/settings");
-  await expect(page.getByText("Danger zone")).toBeVisible(); // the page has drawn (it loads on its own)
+  await expect(page.locator("#set-danger")).toBeVisible(); // the page has drawn (it loads on its own)
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const lastCard = page.locator("main > *").last();
   const barTop = (await bar.boundingBox())!.y;
