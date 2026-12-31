@@ -544,7 +544,7 @@ Additive only; no change to stored expense shape in the first pass.
 - **Phase 4 (D72):** one Investments summary instead of seven cards; quiet Delete on rows everywhere; Undo for deleting an asset or a vehicle (both lacked it); Lending explained (udhaar); the Mobile wallet type names JazzCash, Easypaisa, SadaPay. **For the owner to decide:** linking fuel expenses to vehicles (a fuel log needs litres and an odometer reading), and the old one-time clean-up in `useFuelLogs.js` that deletes expenses made by very old fuel logs without asking (against rule 2).
 - **Phase 5 (D73):** admin overview with new accounts per month (grouped in the browser) and expenses per month as charts; category names instead of ids; the audit log filtered by action and admin on the server, with CSV export; user rows as cards on phones.
 - **Phase 6 (D74):** Get started on a brand-new device (currency, the day the month starts, sections) and hiding unused sections from the menu.
-- **Tests:** VERIFY6_RESULT
+- **Tests:** `npm run verify` green: node 373, Vitest 323 (2 new: the audit filter and sign-up dates), 4 time zones (335 each), Playwright 273 (`e2e/redesign.spec.ts` and new admin and navigation tests, axe on the Get started card). One run failed only because Windows went to sleep mid-run (ERR_NETWORK_IO_SUSPENDED, confirmed in the system log); the next full run passed.
 
 ## J. Next recommended action
 
