@@ -125,7 +125,7 @@ export function storageSummary(rows: ProjRow[], users: Array<Pick<AdminUser, "id
 const EXPENSE_COLLECTIONS = ["expense"];
 const INCOME_COLLECTIONS = ["income", "expense"]; // cash flow needs both
 
-export const adminOverview = async ({ repo }: AdminDeps) => ({ ...(await repo.overview()), expenses: expenseSummary(await repo.rows({ collections: EXPENSE_COLLECTIONS })).byMonth.slice(-12) });
+export const adminOverview = async ({ repo }: AdminDeps) => ({ ...(await repo.overview()), signups: await repo.signups(), expenses: expenseSummary(await repo.rows({ collections: EXPENSE_COLLECTIONS })).byMonth.slice(-12) });
 
 export async function adminUsers({ repo }: AdminDeps, q: { search?: string; role?: string; status?: string; page?: number }) {
   const take = 25;
@@ -152,11 +152,16 @@ export async function adminStorage({ repo }: AdminDeps) {
   return storageSummary(await repo.rows({ collections: ["receipt"] }), all.users);
 }
 
-export async function adminAudit({ repo }: AdminDeps, page = 1) {
+/** The actions an admin write can record (D55); the audit filter accepts only these. */
+export const AUDIT_ACTIONS = ["user.update", "user.role", "user.disable", "user.enable", "user.delete", "user.reset_email"] as const;
+
+export async function adminAudit({ repo }: AdminDeps, page = 1, filter: { action?: string; actor?: string } = {}) {
   const take = 50;
   const p = Math.max(1, Math.floor(Number(page) || 1));
-  const r = await repo.listAudit({ skip: (p - 1) * take, take });
-  return { entries: r.entries, total: r.total, page: p, pages: Math.max(1, Math.ceil(r.total / take)) };
+  const action = (AUDIT_ACTIONS as readonly string[]).includes(filter.action ?? "") ? filter.action : undefined;
+  const actor = typeof filter.actor === "string" && filter.actor.trim() ? filter.actor.trim().slice(0, 100) : undefined;
+  const r = await repo.listAudit({ skip: (p - 1) * take, take, action, actor });
+  return { entries: r.entries, total: r.total, page: p, pages: Math.max(1, Math.ceil(r.total / take)), actions: AUDIT_ACTIONS };
 }
 
 // ---------------------------------------------------------------- writing (always audited)

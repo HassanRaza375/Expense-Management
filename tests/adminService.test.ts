@@ -250,3 +250,25 @@ describe("every write is audited, and the guards hold", () => {
     expect((await adminAudit(w.deps, 2)).entries).toHaveLength(10);
   });
 });
+
+describe("redesign phase 5: the audit filter and sign-up dates", () => {
+  it("filters the audit log by action and by part of the admin's email; an unknown action is ignored, not passed on", async () => {
+    const w = world();
+    await updateUser(w.deps, ROOT, "u1", { disabled: true });
+    await updateUser(w.deps, ROOT, "u1", { disabled: false });
+    await updateUser(w.deps, { id: "u2", email: "bob@example.test" }, "u1", { name: "Ann B" });
+    expect((await adminAudit(w.deps, 1)).total).toBe(3);
+    const disables = await adminAudit(w.deps, 1, { action: "user.disable" });
+    expect(disables.entries.map((e) => e.action)).toEqual(["user.disable"]);
+    expect((await adminAudit(w.deps, 1, { actor: "BOB" })).entries.map((e) => e.actorEmail)).toEqual(["bob@example.test"]);
+    expect((await adminAudit(w.deps, 1, { action: "drop table" })).total).toBe(3);
+    expect((await adminAudit(w.deps, 1)).actions).toContain("user.role");
+  });
+
+  it("the overview carries each account's creation time, for the browser to group by its own month", async () => {
+    const w = world();
+    const o = await adminOverview(w.deps);
+    expect(o.signups).toHaveLength(3);
+    expect(o.signups.every((s) => !Number.isNaN(Date.parse(s)))).toBe(true);
+  });
+});

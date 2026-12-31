@@ -632,7 +632,7 @@ export function describeFilters(resolved, { period = 'all', cycle = null, catego
 
 // ---- CSV export ------------------------------------------------------------
 
-function csvCell(value) {
+export function csvCell(value) {
   let s = String(value ?? '')
   // Spreadsheet formula injection: a cell starting with = + - @ (or a control char) can run as a
   // formula when the file is opened in Excel/Sheets. A leading apostrophe makes it plain text.

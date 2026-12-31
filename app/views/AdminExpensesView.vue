@@ -5,6 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/i
 import AdminNav from '../components/AdminNav.vue'
 import AdminLoading from '../components/AdminLoading.vue'
 import { adminGet, useAdminLoad, minor } from '../composables/useAdmin'
+import { adminCategoryName } from '../utils/adminLabels.js'
+import BarChart from '../components/BarChart.vue'
+import { monthLabel } from '../utils/spending.js'
+const plain = (v) => Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })
 
 const route = useRoute()
 const userId = computed(() => (typeof route.query.userId === 'string' ? route.query.userId : ''))
@@ -20,6 +24,9 @@ const { data, error, loading } = useAdminLoad(() => adminGet('/api/admin/expense
     <template v-if="data">
       <Card>
         <CardHeader><CardTitle class="text-base">By month</CardTitle></CardHeader>
+        <CardContent class="pb-0">
+          <BarChart :labels="data.byMonth.slice(-12).map((m) => monthLabel(m.month))" :series="[{ name: 'Net', data: data.byMonth.slice(-12).map((m) => m.net / 100) }]" :height="220" :format="plain" :aria-label="'Net expenses for the last 12 months with records: ' + data.byMonth.slice(-12).map((m) => m.month + ' ' + minor(m.net)).join(', ')" empty-text="No expenses" />
+        </CardContent>
         <CardContent class="overflow-x-auto" tabindex="0" role="region" aria-label="Table (scrolls sideways)">
           <table class="w-full text-sm">
             <thead><tr class="text-left text-muted-foreground"><th class="py-1 pr-4">Month</th><th class="pr-4 text-right">Spent</th><th class="pr-4 text-right">Refunds</th><th class="pr-4 text-right">Net</th><th class="text-right">Count</th></tr></thead>
@@ -37,7 +44,7 @@ const { data, error, loading } = useAdminLoad(() => adminGet('/api/admin/expense
         </Card>
         <Card>
           <CardHeader><CardTitle class="text-base">By category (net)</CardTitle></CardHeader>
-          <CardContent><table class="w-full text-sm"><tbody><tr v-for="c in data.byCategory" :key="c.categoryId" class="border-t border-border"><td class="py-1">{{ c.categoryId }}</td><td class="amount text-right">{{ minor(c.net) }}</td></tr></tbody></table></CardContent>
+          <CardContent><table class="w-full text-sm"><tbody><tr v-for="c in data.byCategory" :key="c.categoryId" class="border-t border-border"><td class="py-1" :title="c.categoryId || ''">{{ adminCategoryName(c.categoryId) }}</td><td class="amount text-right">{{ minor(c.net) }}</td></tr></tbody></table></CardContent>
         </Card>
       </div>
     </template>

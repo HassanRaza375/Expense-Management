@@ -269,3 +269,42 @@ plain.describe("the admin pages fit the screen", () => {
     await closeAll(A);
   });
 });
+
+plain.describe("redesign phase 5", () => {
+  plain("the overview charts new accounts; the audit log filters by action and admin; categories have names, not ids", async ({ browser }) => {
+    const server = fakeServer();
+    addUser(server, EMAIL);
+    addUser(server, ADMIN, PASSWORD, "Boss", "superadmin");
+    const U = await deviceWithUpload(browser, server); // Food expenses in the reader's account
+    const A = await adminDevice(browser, server);
+    await A.page.goto("/admin");
+    await expect(A.page.getByTestId("admin-signups")).toContainText("joined in the last 12 months");
+    // two changes, then filter
+    await A.page.goto("/admin/users");
+    const row = A.page.getByTestId("user-row").filter({ hasText: EMAIL });
+    for (const id of ["quick-disable", "quick-enable"]) {
+      await row.getByTestId(id).click();
+      await A.page.getByTestId("quick-confirm").click();
+      await expect(A.page.getByRole("dialog")).toHaveCount(0);
+    }
+    await A.page.goto("/admin/audit");
+    await expect(A.page.getByTestId("audit-row")).toHaveCount(2);
+    await A.page.getByTestId("audit-action").selectOption("user.disable");
+    await expect(A.page.getByTestId("audit-row")).toHaveCount(1);
+    await expect(A.page.getByTestId("audit-row")).toContainText("Disabled");
+    await A.page.getByTestId("audit-action").selectOption("");
+    await A.page.getByTestId("audit-actor").fill("nobody@");
+    await expect(A.page.getByTestId("audit-row")).toHaveCount(0);
+    await expect(A.page.getByTestId("admin-audit")).toContainText("No admin change matches.");
+    await A.page.getByTestId("audit-actor").fill("boss");
+    await expect(A.page.getByTestId("audit-row")).toHaveCount(2);
+    const download = A.page.waitForEvent("download");
+    await A.page.getByTestId("audit-export").click();
+    expect((await download).suggestedFilename()).toBe("hisaab-audit-page-1.csv");
+    // readable category names
+    await A.page.goto("/admin/expenses");
+    await expect(A.page.getByTestId("admin-expenses")).toContainText("Food");
+    expect(A.problems).toEqual([]);
+    await closeAll(A, U);
+  });
+});

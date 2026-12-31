@@ -79,9 +79,14 @@ export const prismaAdminRepo = (): AdminRepo => {
     async audit(e) {
       await db().auditLog.create({ data: { id: randomUUID(), actorId: e.actorId, actorEmail: e.actorEmail, action: e.action, targetType: e.targetType, targetId: e.targetId, summary: e.summary as Prisma.InputJsonValue } });
     },
-    async listAudit({ skip, take }) {
-      const [rows, total] = await Promise.all([db().auditLog.findMany({ orderBy: { at: "desc" }, skip, take }), db().auditLog.count()]);
+    async listAudit({ skip, take, action, actor }) {
+      const where = { ...(action ? { action } : {}), ...(actor ? { actorEmail: { contains: actor, mode: "insensitive" as const } } : {}) };
+      const [rows, total] = await Promise.all([db().auditLog.findMany({ where, orderBy: { at: "desc" }, skip, take }), db().auditLog.count({ where })]);
       return { entries: rows as AuditRecord[], total };
+    },
+    async signups() {
+      const rows = await db().user.findMany({ select: { createdAt: true }, orderBy: { createdAt: "asc" }, take: 100_000 });
+      return rows.map((r) => r.createdAt.toISOString());
     },
     async overview() {
       const week = new Date(Date.now() - 7 * 86_400_000);
