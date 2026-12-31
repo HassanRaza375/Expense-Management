@@ -18,6 +18,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs/index.js'
 import DonutChart from '../components/DonutChart.vue'
 import BarChart from '../components/BarChart.vue'
 import TrendChart from '../components/TrendChart.vue'
+import ReportsTabs from '../components/ReportsTabs.vue'
 
 // Where the money goes: categories, month by month, one category over time, days of the week, and what recurring payments cost.
 // Every figure is net of refunds and grouped by the LOCAL day the record was made (utils/spending.js), the same rules as the
@@ -130,6 +131,7 @@ const describeStacked = computed(() => stacked.value.months.map((m, i) => `${mon
 
 <template>
   <div class="flex flex-col gap-6" data-testid="spending">
+    <ReportsTabs />
     <Card v-if="!expenses.length">
       <CardContent class="flex flex-col items-center gap-3 p-14 text-center">
         <h2 class="font-display text-xl">No spending to show yet</h2>

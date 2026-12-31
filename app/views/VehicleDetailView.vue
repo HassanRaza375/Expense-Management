@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Bike, Car, Plus, Gauge, Fuel } from '@lucide/vue'
+import { ArrowLeft, Bike, Car, Plus, Gauge, Fuel, Trash2 } from '@lucide/vue'
 import { useVehicles } from '../composables/useVehicles.js'
 import { useVehicleMaintenance } from '../composables/useVehicleMaintenance.js'
 import { useVehicleTags } from '../composables/useVehicleTags.js'
@@ -252,7 +252,7 @@ function handleDeleteFuelLog(id) {
               <div class="flex items-center gap-3">
                 <span v-if="log.cost > 0" class="amount font-semibold">{{ formatCurrency(log.cost, settings.currencySymbol) }}</span>
                 <Button variant="outline" size="sm" @click="openEditLog(log)">Edit</Button>
-                <Button variant="destructive" size="sm" @click="handleDeleteLog(log.id)">Delete</Button>
+                <Button variant="ghost" size="sm" @click="handleDeleteLog(log.id)"><Trash2 class="h-4 w-4" aria-hidden="true" /> Delete</Button>
               </div>
             </CardContent>
           </Card>
@@ -302,7 +302,7 @@ function handleDeleteFuelLog(id) {
               <div class="flex items-center gap-3">
                 <span v-if="log.cost > 0" class="amount font-semibold">{{ formatCurrency(log.cost, settings.currencySymbol) }}</span>
                 <Button variant="outline" size="sm" @click="openEditFuelLog(log)">Edit</Button>
-                <Button variant="destructive" size="sm" @click="handleDeleteFuelLog(log.id)">Delete</Button>
+                <Button variant="ghost" size="sm" @click="handleDeleteFuelLog(log.id)"><Trash2 class="h-4 w-4" aria-hidden="true" /> Delete</Button>
               </div>
             </CardContent>
           </Card>

@@ -13,12 +13,14 @@ const props = defineProps({
   height: { type: Number, default: 260 },
   ariaLabel: { type: String, required: true },
   emptyText: { type: String, default: 'Nothing to show for this period' },
+  // how a value is written in the tooltip (default: money in the person's currency; the admin passes plain numbers)
+  format: { type: Function, default: null },
 })
 
 const { settings } = useSettings()
 
 const hasData = computed(() => props.series.some((s) => s.data.some((v) => v !== 0)))
-const money = (v) => formatCurrency(v, settings.currencySymbol)
+const money = (v) => (props.format ? props.format(v) : formatCurrency(v, settings.currencySymbol))
 // axis labels stay short: 12,500 -> 12.5k
 const compact = (v) => {
   const n = Math.abs(v)

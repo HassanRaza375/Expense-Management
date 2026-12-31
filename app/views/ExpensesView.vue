@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
-import { Plus, Trash2, Search, Download, X, TriangleAlert, Landmark } from '@lucide/vue'
+import { Plus, Trash2, Search, Download, X, TriangleAlert, Landmark, SlidersHorizontal } from '@lucide/vue'
 import { useExpenses } from '../composables/useExpenses.js'
 import { useCategories } from '../composables/useCategories.js'
 import { useSettings } from '../composables/useSettings.js'
@@ -183,6 +183,9 @@ const description = computed(() =>
   })
 )
 const hasActiveFilters = computed(() => description.value.parts.length > 0 || accountFilter.value !== 'all')
+// the filter panel starts closed; the active filters always show as chips under it
+const filtersOpen = ref(false)
+const activeFilterCount = computed(() => description.value.parts.length + (accountFilter.value !== 'all' ? 1 : 0) + (sortMode.value !== 'newest' ? 1 : 0))
 
 function clearFilters() {
   period.value = 'all'
@@ -244,6 +247,10 @@ function openEdit(exp) {
   editingExpense.value = exp
   modalOpen.value = true
 }
+// /expenses?add=1: the quick add sheet's "More options" opens the full form here
+onMounted(() => {
+  if (route.query.add === '1') openAdd()
+})
 
 // Receipt files picked while adding an expense are saved right after it exists; a failure is reported but never blocks the expense.
 async function attachStaged(expenseId, files) {
@@ -394,65 +401,53 @@ const monthLine = computed(() => {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4">
-    <!-- Summary -->
+    <!-- Summary: one card, so the list starts near the top (redesign phase 2, D70) -->
     <section class="flex min-w-0 flex-col gap-3" aria-label="Summary">
       <Card>
         <CardContent class="flex flex-col gap-3 p-4">
-          <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
-              <div class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Net spent</div>
+              <div class="text-xs text-muted-foreground">Net spent</div>
               <div class="amount text-3xl font-semibold" :class="summary.net < 0 ? 'text-status-good' : ''" data-testid="net-spent">{{ money(summary.net) }}</div>
-            </div>
-            <Button class="w-full sm:w-auto" data-testid="add-expense" @click="openAdd"><Plus class="h-4 w-4" /> Add expense</Button>
-          </div>
-          <div class="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm">
-            <div>
-              <div class="text-xs text-muted-foreground">Spent (gross)</div>
-              <div class="amount font-medium" data-testid="gross">{{ money(summary.gross) }}</div>
-              <div class="text-xs text-muted-foreground">{{ plural(summary.expenseCount, 'expense') }}</div>
-            </div>
-            <div>
-              <div class="text-xs text-muted-foreground">Refunds</div>
-              <div class="amount font-medium" :class="summary.refunds > 0 ? 'text-status-good' : ''" data-testid="refunds">
-                {{ summary.refunds > 0 ? '−' + money(summary.refunds) : money(0) }}
+              <div class="text-xs text-muted-foreground">
+                {{ plural(summary.expenseCount, 'expense') }}<template v-if="summary.refundCount"> · <span class="text-status-good" data-testid="refunds">−{{ money(summary.refunds) }}</span> in {{ plural(summary.refundCount, 'refund') }}</template>
               </div>
-              <div class="text-xs text-muted-foreground">{{ plural(summary.refundCount, 'refund') }}</div>
             </div>
+            <Button class="w-full sm:w-auto" data-testid="add-expense" @click="openAdd"><Plus class="h-4 w-4" aria-hidden="true" /> Add expense</Button>
           </div>
-        </CardContent>
-      </Card>
-
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Transactions" :value="String(summary.count)" :sub="summary.refundCount ? `${plural(summary.expenseCount, 'expense')} · ${plural(summary.refundCount, 'refund')}` : ''" />
-        <StatCard label="Avg / active day" :value="money(Math.round(summary.averagePerActiveDay))" :sub="plural(summary.activeDays, 'active day')" />
-        <StatCard
-          label="Largest expense"
-          :value="summary.largest ? money(summary.largest.amount) : '—'"
-          :sub="summary.largest ? `${summary.largest.note || categoryFor(summary.largest.categoryId).name} · ${dayText(summary.largest.date)}` : ''"
-        />
-        <StatCard
-          label="Top category"
-          :value="topCategory ? categoryFor(topCategory.categoryId).name : '—'"
-          :sub="topCategory ? `${money(topCategory.net)} · ${topCategory.share.toFixed(0)}%` : ''"
-        />
-      </div>
-
-      <Card>
-        <CardContent class="flex flex-col gap-1 p-4" data-testid="month-compare">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 class="m-0 text-sm font-semibold">{{ categoryId !== 'all' ? categoryFilterName + ' this month so far' : 'This month so far' }}</h2>
-            <span class="text-xs text-muted-foreground" data-testid="month-last">Last month: {{ money(monthly.fullMonth.previous) }}</span>
+          <div class="flex flex-col gap-0.5 border-t border-border pt-3" data-testid="month-compare">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+              <h2 class="m-0 text-sm font-semibold">{{ categoryId !== 'all' ? categoryFilterName + ' this month so far' : 'This month so far' }}: <span class="amount">{{ money(monthly.monthToDate.current) }}</span></h2>
+              <span class="text-xs text-muted-foreground" data-testid="month-last">Last month: {{ money(monthly.fullMonth.previous) }}</span>
+            </div>
+            <p class="m-0 text-sm" :class="monthLine.tone" data-testid="month-line">{{ monthLine.text }}</p>
           </div>
-          <div class="amount text-2xl font-semibold">{{ money(monthly.monthToDate.current) }}</div>
-          <p class="m-0 text-sm" :class="monthLine.tone" data-testid="month-line">{{ monthLine.text }}</p>
+          <details class="border-t border-border pt-2 text-sm" data-testid="more-figures">
+            <summary class="cursor-pointer text-muted-foreground">More figures</summary>
+            <div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatCard label="Transactions" :value="String(summary.count)" :sub="summary.refundCount ? `${plural(summary.expenseCount, 'expense')} · ${plural(summary.refundCount, 'refund')}` : ''" />
+              <StatCard label="Avg / active day" :value="money(Math.round(summary.averagePerActiveDay))" :sub="plural(summary.activeDays, 'active day')" />
+              <StatCard label="Largest expense" :value="summary.largest ? money(summary.largest.amount) : '—'" :sub="summary.largest ? `${summary.largest.note || categoryFor(summary.largest.categoryId).name} · ${dayText(summary.largest.date)}` : ''" />
+              <StatCard label="Top category" :value="topCategory ? categoryFor(topCategory.categoryId).name : '—'" :sub="topCategory ? `${money(topCategory.net)} · ${topCategory.share.toFixed(0)}%` : ''" />
+            </div>
+          </details>
         </CardContent>
       </Card>
     </section>
 
-    <!-- Filters -->
+    <!-- Filters: search always; the rest behind one button (kept in the page, only hidden) -->
     <Card>
       <CardContent class="flex flex-col gap-3 p-4">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="flex gap-2">
+          <div class="relative min-w-0 flex-1">
+            <Search class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input v-model="query" type="search" placeholder="Search notes and categories…" aria-label="Search notes and categories" class="pl-8" data-testid="search" />
+          </div>
+          <Button variant="outline" :aria-expanded="filtersOpen" aria-controls="expense-filters" data-testid="filters-toggle" @click="filtersOpen = !filtersOpen">
+            <SlidersHorizontal class="h-4 w-4" aria-hidden="true" /> Filters<span v-if="activeFilterCount" class="ml-0.5 rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{{ activeFilterCount }}</span>
+          </Button>
+        </div>
+        <div v-show="filtersOpen" id="expense-filters" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div class="flex min-w-0 flex-col gap-1.5">
             <Label>Period</Label>
             <Select v-model="period">
@@ -514,11 +509,6 @@ const monthLine = computed(() => {
               </SelectContent>
             </Select>
           </div>
-        </div>
-
-        <div class="relative">
-          <Search class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input v-model="query" type="search" placeholder="Search notes and categories…" class="pl-8" data-testid="search" />
         </div>
 
         <div class="flex flex-col gap-2 border-t border-border pt-3" data-testid="active-filters">

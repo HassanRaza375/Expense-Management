@@ -46,9 +46,17 @@ export function useAssets() {
     Object.assign(asset, patch)
   }
 
+  // returns what Undo needs (the same record and its place); an asset counts in net worth, so a delete is never one-way
   function deleteAsset(id) {
     const idx = state.findIndex((a) => a.id === id)
-    if (idx !== -1) state.splice(idx, 1)
+    if (idx === -1) return null
+    const [removed] = state.splice(idx, 1)
+    return { record: JSON.parse(JSON.stringify(removed)), index: idx }
+  }
+
+  function restoreAsset(removed) {
+    if (!removed?.record || state.some((a) => a.id === removed.record.id)) return
+    state.splice(Math.min(removed.index, state.length), 0, removed.record)
   }
 
   function totalValue() {
@@ -67,6 +75,7 @@ export function useAssets() {
     addAsset,
     updateAsset,
     deleteAsset,
+    restoreAsset,
     totalValue,
     warrantiesExpiringSoon,
   }

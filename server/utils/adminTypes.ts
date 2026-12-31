@@ -55,6 +55,9 @@ export interface AdminRepo {
   /** removes the user; the database cascades to everything of theirs */
   deleteUser(id: string): Promise<void>;
   audit(entry: Omit<AuditRecord, "id" | "at">): Promise<void>;
-  listAudit(q: { skip: number; take: number }): Promise<{ entries: AuditRecord[]; total: number }>;
+  /** `action` is one of AUDIT_ACTIONS (checked by the service); `actor` is part of an admin's email */
+  listAudit(q: { skip: number; take: number; action?: string; actor?: string }): Promise<{ entries: AuditRecord[]; total: number }>;
+  /** when each account was created (ISO): the browser groups them by its own local month (rule 3) */
+  signups(): Promise<string[]>;
   overview(): Promise<{ users: number; superAdmins: number; disabled: number; activeLast7Days: number; records: number; bytes: number }>;
 }

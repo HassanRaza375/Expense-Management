@@ -1,11 +1,30 @@
 <script setup>
+import { computed } from 'vue'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card/index.js'
 import AdminNav from '../components/AdminNav.vue'
 import AdminLoading from '../components/AdminLoading.vue'
+import BarChart from '../components/BarChart.vue'
 import { adminGet, useAdminLoad, minor } from '../composables/useAdmin'
 import { formatBytes } from '../utils/receipts.js'
+import { localDayKey } from '../utils/reporting.js'
+import { monthKeys, monthLabel } from '../utils/spending.js'
 
+// The service at a glance (redesign phase 5, D73): the counts, how many accounts joined each month (grouped by THIS browser's local
+// month from each account's creation time: the server never works out a month, rule 3), and expenses per month across accounts.
 const { data, error, loading } = useAdminLoad(() => adminGet('/api/admin/overview'))
+
+const months = monthKeys(12)
+const signupSeries = computed(() => {
+  const counts = new Map(months.map((m) => [m, 0]))
+  for (const iso of data.value?.signups ?? []) {
+    const k = localDayKey(iso)?.slice(0, 7)
+    if (k && counts.has(k)) counts.set(k, counts.get(k) + 1)
+  }
+  return [...counts.values()]
+})
+const joinedThisYear = computed(() => signupSeries.value.reduce((s, n) => s + n, 0))
+const expenseMonths = computed(() => data.value?.expenses ?? [])
+const plain = (v) => Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })
 </script>
 
 <template>
@@ -22,19 +41,35 @@ const { data, error, loading } = useAdminLoad(() => adminGet('/api/admin/overvie
           </CardContent>
         </Card>
       </div>
-      <Card>
-        <CardHeader><CardTitle class="text-base">Expenses, the last 12 months (all accounts)</CardTitle></CardHeader>
-        <CardContent class="overflow-x-auto" tabindex="0" role="region" aria-label="Table (scrolls sideways)">
-          <table class="w-full text-sm">
-            <thead><tr class="text-left text-muted-foreground"><th class="py-1 pr-4">Month</th><th class="pr-4 text-right">Spent</th><th class="pr-4 text-right">Refunds</th><th class="pr-4 text-right">Net</th><th class="text-right">Count</th></tr></thead>
-            <tbody>
-              <tr v-for="m in data.expenses" :key="m.month" class="border-t border-border"><td class="py-1 pr-4">{{ m.month }}</td><td class="amount pr-4 text-right">{{ minor(m.gross) }}</td><td class="amount pr-4 text-right">{{ minor(m.refunds) }}</td><td class="amount pr-4 text-right font-medium">{{ minor(m.net) }}</td><td class="text-right">{{ m.count }}</td></tr>
-              <tr v-if="!data.expenses.length"><td colspan="5" class="py-2 text-muted-foreground">Nothing yet.</td></tr>
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
-      <p class="m-0 text-xs text-muted-foreground">Totals come from amounts, dates and categories only. Notes, receipts, attachments, the Vault and passwords are never read.</p>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <Card data-testid="admin-signups">
+          <CardHeader><CardTitle class="text-base">New accounts per month</CardTitle></CardHeader>
+          <CardContent class="flex flex-col gap-2">
+            <p class="m-0 text-sm text-muted-foreground"><span class="amount font-medium text-foreground">{{ joinedThisYear }}</span> joined in the last 12 months.</p>
+            <BarChart :labels="months.map((m) => monthLabel(m))" :series="[{ name: 'New accounts', data: signupSeries }]" :height="220" :format="plain" :aria-label="'New accounts per month: ' + months.map((m, i) => monthLabel(m, { year: true }) + ' ' + signupSeries[i]).join(', ')" empty-text="No new accounts in the last 12 months" />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle class="text-base">Expenses per month, all accounts</CardTitle></CardHeader>
+          <CardContent class="flex flex-col gap-2">
+            <BarChart :labels="expenseMonths.map((m) => monthLabel(m.month))" :series="[{ name: 'Net', data: expenseMonths.map((m) => m.net / 100) }]" :height="220" :format="plain" :aria-label="'Net expenses per month: ' + expenseMonths.map((m) => monthLabel(m.month, { year: true }) + ' ' + minor(m.net)).join(', ')" empty-text="Nothing yet" />
+            <details class="text-sm">
+              <summary class="cursor-pointer text-muted-foreground">The exact figures</summary>
+              <div class="mt-2 overflow-x-auto" tabindex="0" role="region" aria-label="Table (scrolls sideways)">
+                <table class="w-full text-sm">
+                  <thead><tr class="text-left text-muted-foreground"><th class="py-1 pr-4">Month</th><th class="pr-4 text-right">Spent</th><th class="pr-4 text-right">Refunds</th><th class="pr-4 text-right">Net</th><th class="text-right">Count</th></tr></thead>
+                  <tbody>
+                    <tr v-for="m in expenseMonths" :key="m.month" class="border-t border-border"><td class="py-1 pr-4">{{ m.month }}</td><td class="amount pr-4 text-right">{{ minor(m.gross) }}</td><td class="amount pr-4 text-right">{{ minor(m.refunds) }}</td><td class="amount pr-4 text-right font-medium">{{ minor(m.net) }}</td><td class="text-right">{{ m.count }}</td></tr>
+                    <tr v-if="!expenseMonths.length"><td colspan="5" class="py-2 text-muted-foreground">Nothing yet.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </CardContent>
+        </Card>
+      </div>
+      <p class="m-0 text-xs text-muted-foreground">Amounts are in each account's own currency. Totals come from amounts, dates and categories only; notes, receipts, attachments, the Vault and passwords are never read.</p>
     </template>
   </div>
 </template>

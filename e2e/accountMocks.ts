@@ -187,7 +187,7 @@ export async function installFakeAccountServer(page: Page, server: FakeServer = 
         if (m === "GET" && seg[0] === "income") return json(200, await adminIncome(deps, q.get("userId") ?? undefined));
         if (m === "GET" && seg[0] === "investments") return json(200, await adminInvestments(deps, q.get("userId") ?? undefined));
         if (m === "GET" && seg[0] === "storage") return json(200, await adminStorage(deps));
-        if (m === "GET" && seg[0] === "audit") return json(200, await adminAudit(deps, Number(q.get("page"))));
+        if (m === "GET" && seg[0] === "audit") return json(200, await adminAudit(deps, Number(q.get("page")), { action: q.get("action") ?? undefined, actor: q.get("actor") ?? undefined }));
       } catch (e) {
         if (e instanceof ServiceError) return json(e.status, { error: e.code });
         throw e;

@@ -5,5 +5,6 @@ import { requireSuperAdmin } from "../../utils/session";
 
 export default apiHandler(async (event) => {
   await requireSuperAdmin(event);
-  return adminAudit(adminDeps(), Number(adminQuery(event, ["page"]).page));
+  const q = adminQuery(event, ["page", "action", "actor"]);
+  return adminAudit(adminDeps(), Number(q.page), { action: q.action, actor: q.actor });
 });

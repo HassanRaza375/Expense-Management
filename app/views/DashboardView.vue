@@ -31,6 +31,7 @@ import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
 import CycleRail from '../components/CycleRail.vue'
 import RecurringConfirmCard from '../components/RecurringConfirmCard.vue'
+import GetStartedCard from '../components/GetStartedCard.vue'
 
 // The home page answers three questions, in this order: how is this cycle going, does anything need me, and where did the
 // money go. Everything else (net worth, bills, lending, investments, vehicles, meters) is one short "Money overview" list of
@@ -154,6 +155,7 @@ const overview = computed(() => {
 })
 const STATUS_TEXT = { good: 'text-status-good', over: 'text-status-over', warn: 'text-status-warn', '': 'text-muted-foreground' }
 
+const showGetStarted = computed(() => !settings.setupDone && expenses.length === 0)
 const hasAnyData = computed(
   () =>
     budget.cycleExpenses.value.length > 0 ||
@@ -191,6 +193,9 @@ function handleSnooze() {
 
 <template>
   <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
+    <!-- a brand-new device: three choices first (D74) -->
+    <GetStartedCard v-if="showGetStarted" />
+
     <!-- 1. this cycle -->
     <Card data-testid="cycle-summary">
       <CardContent class="flex flex-col gap-5 p-5">
@@ -240,7 +245,7 @@ function handleSnooze() {
       </CardContent>
     </Card>
 
-    <Card v-if="!hasAnyData">
+    <Card v-if="!hasAnyData && !showGetStarted">
       <CardContent class="flex flex-col items-center gap-3 p-14 text-center">
         <h2 class="font-display text-xl">Nothing tracked yet this cycle</h2>
         <p class="m-0 text-muted-foreground">Add your first expense to see your dashboard come alive.</p>

@@ -82,8 +82,12 @@ export function fakeAdminRepo(sync: ReturnType<typeof fakeSyncRepo>) {
     async audit(e) {
       auditLog.unshift({ id: `a${auditLog.length + 1}`, at: new Date(), ...e });
     },
-    async listAudit({ skip, take }) {
-      return { entries: auditLog.slice(skip, skip + take), total: auditLog.length };
+    async listAudit({ skip, take, action, actor }) {
+      const hits = auditLog.filter((e) => (!action || e.action === action) && (!actor || String(e.actorEmail ?? "").toLowerCase().includes(actor.toLowerCase())));
+      return { entries: hits.slice(skip, skip + take), total: hits.length };
+    },
+    async signups() {
+      return [...accounts.values()].map((a) => a.createdAt.toISOString()).sort();
     },
     async overview() {
       const all = [...accounts.values()];

@@ -101,20 +101,20 @@ async function confirmAction() {
     <div class="-my-2 h-[3px]"><AdminLoading v-if="loading && data" variant="bar" label="Updating" /></div>
     <Card v-if="data" :class="loading && 'opacity-70 transition-opacity'" :aria-busy="loading">
       <CardContent class="overflow-x-auto pt-6" tabindex="0" role="region" aria-label="Table (scrolls sideways)">
-        <table class="w-full text-sm">
-          <thead>
+        <table class="block w-full text-sm sm:table">
+          <thead class="hidden sm:table-header-group">
             <tr class="text-left text-muted-foreground"><th class="py-1 pr-4">Email</th><th class="pr-4">Name</th><th class="pr-4">Role</th><th class="pr-4">Status</th><th class="pr-4 text-right">Records</th><th class="pr-4 text-right">Stored</th><th class="pr-4">Last sync</th><th class="text-right">Actions</th></tr>
           </thead>
-          <tbody>
-            <tr v-for="u in data.users" :key="u.id" class="border-t border-border" data-testid="user-row">
-              <td class="py-1.5 pr-4"><RouterLink :to="'/admin/users/' + u.id" class="text-primary underline-offset-2 hover:underline">{{ u.email }}</RouterLink></td>
-              <td class="pr-4">{{ u.name }}</td>
-              <td class="pr-4"><Badge v-if="u.role === 'superadmin'" variant="secondary">Super admin</Badge><span v-else>User</span></td>
-              <td class="pr-4"><Badge v-if="u.disabled" variant="warn">Disabled</Badge><span v-else>Enabled</span></td>
-              <td class="amount pr-4 text-right">{{ u.records }}</td>
-              <td class="amount pr-4 text-right">{{ formatBytes(u.bytes) }}</td>
-              <td class="pr-4">{{ when(u.lastSyncAt) }}</td>
-              <td class="py-1 text-right whitespace-nowrap">
+          <tbody class="block sm:table-row-group">
+            <tr v-for="u in data.users" :key="u.id" class="mb-2 block rounded-md border border-border p-3 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:border-t sm:p-0" data-testid="user-row">
+              <td class="flex justify-between gap-3 py-0.5 before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:before:content-none sm:py-1.5 sm:pr-4" data-label="Email"><RouterLink :to="'/admin/users/' + u.id" class="text-primary underline-offset-2 hover:underline">{{ u.email }}</RouterLink></td>
+              <td class="flex justify-between gap-3 py-0.5 before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:before:content-none sm:pr-4" data-label="Name">{{ u.name }}</td>
+              <td class="flex justify-between gap-3 py-0.5 before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:before:content-none sm:pr-4" data-label="Role"><Badge v-if="u.role === 'superadmin'" variant="secondary">Super admin</Badge><span v-else>User</span></td>
+              <td class="flex justify-between gap-3 py-0.5 before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:before:content-none sm:pr-4" data-label="Status"><Badge v-if="u.disabled" variant="warn">Disabled</Badge><span v-else>Enabled</span></td>
+              <td class="amount flex justify-between gap-3 py-0.5 before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:before:content-none sm:pr-4 sm:text-right" data-label="Records">{{ u.records }}</td>
+              <td class="amount flex justify-between gap-3 py-0.5 before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:before:content-none sm:pr-4 sm:text-right" data-label="Stored">{{ formatBytes(u.bytes) }}</td>
+              <td class="flex justify-between gap-3 py-0.5 before:text-muted-foreground before:content-[attr(data-label)] sm:table-cell sm:before:content-none sm:pr-4" data-label="Last sync">{{ when(u.lastSyncAt) }}</td>
+              <td class="flex justify-end pt-2 sm:table-cell sm:py-1 sm:text-right sm:whitespace-nowrap">
                 <span v-if="u.id === myId" class="text-xs text-muted-foreground">You</span>
                 <span v-else class="inline-flex gap-1">
                   <Button size="sm" variant="outline" :aria-label="(u.disabled ? 'Enable ' : 'Disable ') + u.email" :data-testid="u.disabled ? 'quick-enable' : 'quick-disable'" @click="ask(u, u.disabled ? 'enable' : 'disable')">{{ u.disabled ? 'Enable' : 'Disable' }}</Button>

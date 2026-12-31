@@ -155,3 +155,14 @@ test('monthLabel: from the key alone', async () => {
   assert.equal(monthLabel('2026-12'), 'Dec')
   assert.equal(monthLabel('2027-01', { year: true }), 'Jan 2027')
 })
+
+test('niceBudget: rounded up to a round figure', async () => {
+  const { niceBudget } = await import('../app/utils/spending.js')
+  assert.equal(niceBudget(0), 0)
+  assert.equal(niceBudget(-5), 0)
+  assert.equal(niceBudget(230), 300)
+  assert.equal(niceBudget(1000), 1000)
+  assert.equal(niceBudget(6850), 7000)
+  assert.equal(niceBudget(6400), 6500)
+  assert.equal(niceBudget(46486), 47000)
+})

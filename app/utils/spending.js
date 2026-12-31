@@ -229,3 +229,14 @@ export function monthLabel(key, { year = false } = {}) {
   const name = MONTH_NAMES[Number(m) - 1] ?? String(key)
   return year ? `${name} ${y}` : name
 }
+
+/**
+ * A budget figure to suggest from a usual amount: rounded UP to a round number people would choose (to 100 below 1,000, to 500
+ * below 10,000, to 1,000 above), so following the suggestion leaves a little room. 0 or less gives 0.
+ */
+export function niceBudget(amount) {
+  const n = Number(amount)
+  if (!Number.isFinite(n) || n <= 0) return 0
+  const step = n < 1000 ? 100 : n < 10000 ? 500 : 1000
+  return Math.ceil(n / step) * step
+}

@@ -81,7 +81,7 @@ function submit() {
               :data-testid="`type-${t}`"
               @click="form.type = t"
             >
-              {{ ACCOUNT_TYPE_LABELS[t] }}
+              {{ ACCOUNT_TYPE_LABELS[t] }}{{ t === 'wallet' ? ' (JazzCash, Easypaisa, SadaPay…)' : '' }}
             </Button>
           </div>
         </div>
