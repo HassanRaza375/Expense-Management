@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, ChartCandlestick } from '@lucide/vue'
+import { Plus, ChartCandlestick, Trash2 } from '@lucide/vue'
 import { useInvestments } from '../composables/useInvestments.js'
 import { useSettings } from '../composables/useSettings.js'
 import { formatCurrency } from '../utils/currency.js'
@@ -9,7 +9,6 @@ import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
 import { Badge } from '@/components/ui/badge/index.js'
 import { toast } from '@/components/ui/sonner/index.js'
-import StatCard from '../components/StatCard.vue'
 import FundFormModal from '../components/FundFormModal.vue'
 
 const router = useRouter()
@@ -58,26 +57,23 @@ const sortedFunds = computed(() => [...funds].sort((a, b) => new Date(b.createdA
       <Button @click="openAdd"><Plus class="h-4 w-4" /> Add fund</Button>
     </div>
 
-    <section v-if="funds.length" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <StatCard label="Total invested" :value="formatCurrency(portfolioInvested(), settings.currencySymbol)" />
-      <StatCard label="Current value" :value="formatCurrency(portfolioValue(), settings.currencySymbol)" />
-      <StatCard
-        label="Profit / loss"
-        :value="formatCurrency(portfolioProfitLoss(), settings.currencySymbol)"
-        :status="portfolioProfitLoss() >= 0 ? 'good' : 'over'"
-      />
-      <StatCard
-        label="Overall return"
-        :value="portfolioInvested() > 0 ? ((portfolioProfitLoss() / portfolioInvested()) * 100).toFixed(1) + '%' : '—'"
-        :status="portfolioProfitLoss() >= 0 ? 'good' : 'over'"
-      />
-    </section>
-
-    <section v-if="funds.length && anyWithdrawals" class="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="portfolio-realized">
-      <StatCard label="Withdrawn" :value="formatCurrency(portfolio.withdrawn, settings.currencySymbol)" />
-      <StatCard label="Realized gain" :value="formatCurrency(portfolio.realizedGain, settings.currencySymbol)" :status="portfolio.realizedGain >= 0 ? 'good' : 'over'" />
-      <StatCard label="Unrealized gain" :value="formatCurrency(portfolio.unrealizedGain, settings.currencySymbol)" :status="portfolio.unrealizedGain >= 0 ? 'good' : 'over'" />
-    </section>
+    <!-- one summary card instead of seven (redesign phase 4, D72) -->
+    <Card v-if="funds.length" data-testid="portfolio-summary">
+      <CardContent class="flex flex-col gap-2 p-4">
+        <div class="text-xs text-muted-foreground">Worth now</div>
+        <div class="amount text-3xl font-semibold">{{ formatCurrency(portfolioValue(), settings.currencySymbol) }}</div>
+        <p class="m-0 text-sm">
+          <span :class="portfolioProfitLoss() >= 0 ? 'text-status-good' : 'text-status-over'">
+            {{ portfolioProfitLoss() >= 0 ? '+' : '' }}{{ formatCurrency(portfolioProfitLoss(), settings.currencySymbol) }}<template v-if="portfolioInvested() > 0"> ({{ ((portfolioProfitLoss() / portfolioInvested()) * 100).toFixed(1) }}%)</template>
+          </span>
+          <span class="text-muted-foreground"> on {{ formatCurrency(portfolioInvested(), settings.currencySymbol) }} put in</span>
+        </p>
+        <p v-if="anyWithdrawals" class="m-0 text-xs text-muted-foreground" data-testid="portfolio-realized">
+          {{ formatCurrency(portfolio.withdrawn, settings.currencySymbol) }} taken out ·
+          gain taken {{ formatCurrency(portfolio.realizedGain, settings.currencySymbol) }} · gain still invested {{ formatCurrency(portfolio.unrealizedGain, settings.currencySymbol) }}
+        </p>
+      </CardContent>
+    </Card>
 
     <Card v-if="!sortedFunds.length">
       <CardContent class="p-8 text-center text-muted-foreground"> No funds yet. Add one to start tracking its performance. </CardContent>
@@ -109,7 +105,7 @@ const sortedFunds = computed(() => [...funds].sort((a, b) => new Date(b.createdA
             </span>
           </div>
           <div class="mt-1 flex gap-2" @click.stop>
-            <Button variant="destructive" size="sm" @click="(e) => handleDelete(fund, e)">Delete</Button>
+            <Button variant="ghost" size="sm" :aria-label="'Delete ' + fund.name" @click="(e) => handleDelete(fund, e)"><Trash2 class="h-4 w-4" aria-hidden="true" /> Delete</Button>
           </div>
         </CardContent>
       </Card>

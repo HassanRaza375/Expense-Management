@@ -1,12 +1,13 @@
 <script setup>
 import { reactive, ref, computed } from 'vue'
-import { Plus } from '@lucide/vue'
+import { Plus, Trash2 } from '@lucide/vue'
 import { useAssets, ASSET_CATEGORIES } from '../composables/useAssets.js'
 import { useSettings } from '../composables/useSettings.js'
 import { formatCurrency } from '../utils/currency.js'
 import { formatDate } from '../utils/date.js'
 import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
+import { toast } from '@/components/ui/sonner/index.js'
 import { Input } from '@/components/ui/input/index.js'
 import { Label } from '@/components/ui/label/index.js'
 import { Textarea } from '@/components/ui/textarea/index.js'
@@ -14,7 +15,11 @@ import { Badge } from '@/components/ui/badge/index.js'
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select/index.js'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog/index.js'
 
-const { assets, addAsset, updateAsset, deleteAsset, totalValue } = useAssets()
+const { assets, addAsset, updateAsset, deleteAsset, restoreAsset, totalValue } = useAssets()
+function removeAsset(asset) {
+  const removed = deleteAsset(asset.id)
+  if (removed) toast(`${asset.name} deleted`, { action: { label: 'Undo', onClick: () => restoreAsset(removed) } })
+}
 const { settings } = useSettings()
 
 const filterCategory = ref('all')
@@ -138,7 +143,7 @@ const filtered = computed(() => {
           </div>
           <div class="mt-1 flex gap-2">
             <Button variant="outline" size="sm" @click="openEdit(asset)">Edit</Button>
-            <Button variant="destructive" size="sm" @click="deleteAsset(asset.id)">Delete</Button>
+            <Button variant="ghost" size="sm" :aria-label="'Delete ' + asset.name" @click="removeAsset(asset)"><Trash2 class="h-4 w-4" aria-hidden="true" /> Delete</Button>
           </div>
         </CardContent>
       </Card>

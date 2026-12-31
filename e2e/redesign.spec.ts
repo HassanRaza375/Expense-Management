@@ -87,3 +87,19 @@ test("Settings: sections with jump links, the device password named as such, and
   await page.getByRole("group", { name: "Look" }).getByRole("button", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
+
+test("Wealth: one Investments summary; deleting an asset or a vehicle can be undone; Delete is quiet everywhere", async ({ page, context }) => {
+  await context.addInitScript(seedScript());
+  await page.goto("/investments");
+  await expect(page.getByTestId("portfolio-summary")).toContainText("Worth now");
+  await expect(page.getByTestId("portfolio-realized")).toContainText("taken out");
+  await page.goto("/assets");
+  await page.getByRole("button", { name: "Delete Laptop" }).click();
+  await expect(page.locator("main")).not.toContainText("Laptop");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("main")).toContainText("Laptop");
+  for (const path of ["/assets", "/investments", "/lending", "/vehicles"]) {
+    await page.goto(path);
+    await expect(page.locator("main .bg-destructive")).toHaveCount(0);
+  }
+});

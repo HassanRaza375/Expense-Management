@@ -66,7 +66,14 @@ export function useVehicles() {
       throw new Error('Delete this vehicle’s maintenance and fuel logs before deleting the vehicle')
     }
     const idx = state.findIndex((v) => v.id === id)
-    if (idx !== -1) state.splice(idx, 1)
+    if (idx === -1) return null
+    const [removed] = state.splice(idx, 1)
+    return { record: JSON.parse(JSON.stringify(removed)), index: idx } // for Undo
+  }
+
+  function restoreVehicle(removed) {
+    if (!removed?.record || state.some((v) => v.id === removed.record.id)) return
+    state.splice(Math.min(removed.index, state.length), 0, removed.record)
   }
 
   return {
@@ -77,5 +84,6 @@ export function useVehicles() {
     bumpOdometer,
     canDelete,
     deleteVehicle,
+    restoreVehicle,
   }
 }

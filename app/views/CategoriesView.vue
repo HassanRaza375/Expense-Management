@@ -232,7 +232,7 @@ function attemptDelete(cat) {
             </div>
             <Button variant="outline" size="sm" :aria-label="`Edit ${cat.name}`" @click="openEdit(cat)">Edit</Button>
             <Button variant="outline" size="sm" :disabled="cat.isDefault" :aria-label="`Merge ${cat.name} into another category`" data-testid="merge-button" @click="openMerge(cat)">Merge</Button>
-            <Button variant="destructive" size="sm" :disabled="cat.isDefault" :aria-label="`Delete ${cat.name}`" data-testid="delete-button" @click="attemptDelete(cat)">Delete</Button>
+            <Button variant="ghost" size="sm" :disabled="cat.isDefault" :aria-label="`Delete ${cat.name}`" data-testid="delete-button" @click="attemptDelete(cat)">Delete</Button>
           </div>
         </CardContent>
       </Card>

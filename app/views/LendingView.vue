@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, HandCoins } from '@lucide/vue'
+import { Plus, HandCoins, Trash2 } from '@lucide/vue'
 import { useLending } from '../composables/useLending.js'
 import { useSettings } from '../composables/useSettings.js'
 import { formatCurrency } from '../utils/currency.js'
@@ -65,6 +65,7 @@ function personName(loan) {
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="font-display text-xl">Lending</h2>
+        <p class="m-0 text-sm text-muted-foreground">Money you lent or borrowed (udhaar), and what has been paid back.</p>
         <p class="mt-1 text-sm text-muted-foreground">
           Owed to you: {{ formatCurrency(totalOutstanding('lent'), settings.currencySymbol) }} · You owe:
           {{ formatCurrency(totalOutstanding('borrowed'), settings.currencySymbol) }}
@@ -110,7 +111,7 @@ function personName(loan) {
                 <span v-if="loan.dueDate">Due {{ formatDate(loan.dueDate, 'short') }}</span>
               </div>
               <div class="mt-1 flex gap-2" @click.stop>
-                <Button variant="destructive" size="sm" @click="(e) => handleDelete(loan, e)">Delete</Button>
+                <Button variant="ghost" size="sm" :aria-label="'Delete ' + loan.personName" @click="(e) => handleDelete(loan, e)"><Trash2 class="h-4 w-4" aria-hidden="true" /> Delete</Button>
               </div>
             </CardContent>
           </Card>
@@ -149,7 +150,7 @@ function personName(loan) {
                 <span v-if="loan.dueDate">Due {{ formatDate(loan.dueDate, 'short') }}</span>
               </div>
               <div class="mt-1 flex gap-2" @click.stop>
-                <Button variant="destructive" size="sm" @click="(e) => handleDelete(loan, e)">Delete</Button>
+                <Button variant="ghost" size="sm" :aria-label="'Delete ' + loan.personName" @click="(e) => handleDelete(loan, e)"><Trash2 class="h-4 w-4" aria-hidden="true" /> Delete</Button>
               </div>
             </CardContent>
           </Card>

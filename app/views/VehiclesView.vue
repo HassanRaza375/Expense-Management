@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Bike, Car, AlertTriangle, Tags } from '@lucide/vue'
+import { Plus, Bike, Car, AlertTriangle, Tags, Trash2 } from '@lucide/vue'
 import { useVehicles } from '../composables/useVehicles.js'
 import { useVehicleMaintenance } from '../composables/useVehicleMaintenance.js'
 import { useFuelLogs } from '../composables/useFuelLogs.js'
@@ -9,11 +9,12 @@ import { formatDate } from '../utils/date.js'
 import { Card, CardContent } from '@/components/ui/card/index.js'
 import { Button } from '@/components/ui/button/index.js'
 import { Badge } from '@/components/ui/badge/index.js'
+import { toast } from '@/components/ui/sonner/index.js'
 import VehicleFormModal from '../components/VehicleFormModal.vue'
 import VehicleTagsModal from '../components/VehicleTagsModal.vue'
 
 const router = useRouter()
-const { vehicles, addVehicle, updateVehicle, deleteVehicle } = useVehicles()
+const { vehicles, addVehicle, updateVehicle, deleteVehicle, restoreVehicle } = useVehicles()
 const { logs, logsForVehicle, dueSoon } = useVehicleMaintenance()
 const { fuelLogs, logsForVehicle: fuelLogsForVehicle } = useFuelLogs()
 
@@ -52,7 +53,8 @@ function handleSave(payload) {
 function handleDelete(vehicle) {
   deleteError.value = ''
   try {
-    deleteVehicle(vehicle.id, [...logs, ...fuelLogs])
+    const removed = deleteVehicle(vehicle.id, [...logs, ...fuelLogs])
+    if (removed) toast(`${vehicle.name} deleted`, { action: { label: 'Undo', onClick: () => restoreVehicle(removed) } })
   } catch (e) {
     deleteError.value = `${vehicle.name}: ${e.message}`
   }
@@ -119,7 +121,7 @@ const sortedVehicles = computed(() => [...vehicles].sort((a, b) => new Date(b.cr
           </div>
           <div class="mt-1 flex gap-2" @click.stop>
             <Button variant="outline" size="sm" @click="openEdit(vehicle)">Edit</Button>
-            <Button variant="destructive" size="sm" @click="handleDelete(vehicle)">Delete</Button>
+            <Button variant="ghost" size="sm" :aria-label="'Delete ' + vehicle.name" @click="handleDelete(vehicle)"><Trash2 class="h-4 w-4" aria-hidden="true" /> Delete</Button>
           </div>
         </CardContent>
       </Card>
