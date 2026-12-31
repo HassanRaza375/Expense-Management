@@ -244,6 +244,10 @@ function openEdit(exp) {
   editingExpense.value = exp
   modalOpen.value = true
 }
+// /expenses?add=1: the quick add sheet's "More options" opens the full form here
+onMounted(() => {
+  if (route.query.add === '1') openAdd()
+})
 
 // Receipt files picked while adding an expense are saved right after it exists; a failure is reported but never blocks the expense.
 async function attachStaged(expenseId, files) {

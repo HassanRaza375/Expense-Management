@@ -531,6 +531,12 @@ Additive only; no change to stored expense shape in the first pass.
 - **Tests:** `npm run verify` green: build, lint, node 366 (15 new: `category-groups.test.mjs` for the pure rules, including that no record or amount is lost and Undo restores the exact state, and `category-store.test.mjs` for the stored shape, the snapshot and Undo through the composables), Vitest 321, 4 time zones, Playwright 258 (3 new in `e2e/categories.spec.ts`, with axe on the open merge dialog).
 - **Not done (next):** a category suggested from the note while typing, groups in Insights and in budgets, merging two groups in one step (renaming one to the other's name already does it).
 
+### Session 25 - 2026-12-31 (redesign plan; phase 1: navigation and quick add)
+- Owner asked for a page-by-page redesign for users and admin, researched as a product manager. Every page was photographed at phone width and reviewed: summary cards push lists off the screen (Expenses' list starts about 1,300px down), a flat 18-item menu behind a hamburger, no way to add an expense outside the Expenses page, red Delete as loud as Edit, jargon ("Recurring templates", "lead 0d"), the Budget page showing categories without a budget as over, fuel tracked twice, admin showing raw category ids. Six phases agreed: 1 navigation and quick add, 2 list-first Expenses/Bills/Recurring and the Budget fix, 3 Reports and Settings, 4 Wealth pages, 5 Admin, 6 first-start setup and hiding sections.
+- **Phase 1 (D69):** `BottomNav.vue` (phones), the grouped `AppSidebar.vue`, `QuickAddDialog.vue` + `useQuickAdd.js` + `app/utils/quickAdd.js` (frequent picks, category from the note), the desktop header button and the N key, `/expenses?add=1` for the full form, toasts above the bar. The phone's top-left menu button is gone (More does it).
+- **Tests:** `npm run verify` green: node 369 (3 new in `quick-add.test.mjs`), Vitest 321, 4 time zones, Playwright 262 (4 new in `e2e/navigation.spec.ts`, with axe on the open menu and the quick add sheet; every page is scanned with the bottom bar on it).
+- **Next:** phase 2 (list-first Expenses, Bills and Recurring; a filter sheet and a "..." menu for row actions; the Budget fix with suggested budgets).
+
 ## J. Next recommended action
 
 **Protect your data before the first start of this version (it stamps data version 3):**
