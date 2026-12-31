@@ -38,7 +38,8 @@ onMounted(() => {
   if (accountsOn) refreshAccount()
 })
 
-const { settings, updateProfile, setCurrencySymbol, setCycleResetDay } = useSettings()
+const { settings, updateProfile, setCurrencySymbol, setCycleResetDay, toggleTheme } = useSettings()
+const SECTIONS = [['set-you', 'You'], ['set-prefs', 'Preferences'], ['set-data', 'Data and backup'], ['set-danger', 'Danger zone']]
 const { changePassword } = useAppLock()
 const { expenses } = useExpenses()
 const { categories } = useCategories()
@@ -228,7 +229,13 @@ const usageKB = computed(() => (usageBytes() / 1024).toFixed(1))
 </script>
 
 <template>
-  <div class="flex max-w-2xl flex-col gap-4">
+  <div class="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <!-- sections with jump links (redesign phase 3, D71) -->
+    <nav aria-label="Settings sections" class="flex flex-wrap gap-2 text-sm">
+      <a v-for="s in SECTIONS" :key="s[0]" :href="'#' + s[0]" class="rounded-full border border-border px-3 py-1 text-foreground no-underline hover:bg-accent">{{ s[1] }}</a>
+    </nav>
+    <h2 id="set-you" class="m-0 mt-2 scroll-mt-20 font-display text-lg first:mt-0">You</h2>
+    <p class="-mt-3 m-0 text-sm text-muted-foreground">Your name, your account and the password of this device.</p>
     <Card v-if="accountsOn" data-testid="account-card">
       <CardHeader><CardTitle class="text-base">Account</CardTitle></CardHeader>
       <CardContent class="flex flex-wrap items-center gap-3">
@@ -258,33 +265,46 @@ const usageKB = computed(() => (usageBytes() / 1024).toFixed(1))
     </Card>
 
     <Card>
-      <CardHeader><CardTitle class="text-base">Change password</CardTitle></CardHeader>
+      <CardHeader>
+        <CardTitle class="text-base">Device password</CardTitle>
+        <CardDescription>Opens Hisaab on this device. It is kept only here and is separate from an account password.</CardDescription>
+      </CardHeader>
       <CardContent class="flex flex-wrap items-center gap-2">
-        <Input v-model="currentPassword" type="password" placeholder="Current password" class="min-w-40 flex-1" />
-        <Input v-model="newPassword" type="password" placeholder="New password" class="min-w-40 flex-1" />
+        <Input v-model="currentPassword" type="password" placeholder="Current password" aria-label="Current device password" class="min-w-40 flex-1" />
+        <Input v-model="newPassword" type="password" placeholder="New password" aria-label="New device password" class="min-w-40 flex-1" />
         <Button @click="submitPasswordChange">Update</Button>
       </CardContent>
     </Card>
 
+    <h2 id="set-prefs" class="m-0 mt-2 scroll-mt-20 font-display text-lg first:mt-0">Preferences</h2>
     <Card>
-      <CardHeader><CardTitle class="text-base">Preferences</CardTitle></CardHeader>
+      <CardHeader><CardTitle class="text-base">Money and cycle</CardTitle></CardHeader>
       <CardContent class="flex flex-col gap-3">
         <div class="flex flex-col gap-1.5">
           <Label>Currency symbol</Label>
+          <span class="text-xs text-muted-foreground">Shown before every amount, for example ₨ or Rs.</span>
           <Input :model-value="settings.currencySymbol" type="text" aria-label="Currency symbol" class="max-w-20" @change="setCurrencySymbol($event.target.value)" />
         </div>
         <div class="flex flex-col gap-1.5">
-          <Label>Cycle reset day</Label>
-          <Input :model-value="settings.cycleResetDay" type="number" min="1" max="31" aria-label="Cycle reset day" class="max-w-20" @change="setCycleResetDay($event.target.value)" />
+          <Label>Day your month starts</Label>
+          <span class="text-xs text-muted-foreground">Usually your payday. Budgets, the dashboard and reports count from this day.</span>
+          <Input :model-value="settings.cycleResetDay" type="number" min="1" max="31" aria-label="Day your month starts" class="max-w-20" @change="setCycleResetDay($event.target.value)" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <span id="set-theme-label" class="text-sm font-medium">Look</span>
+          <div class="flex gap-2" role="group" aria-labelledby="set-theme-label">
+            <Button v-for="t in [['light', 'Light'], ['dark', 'Dark']]" :key="t[0]" type="button" size="sm" :variant="settings.theme === t[0] ? 'default' : 'outline'" :aria-pressed="settings.theme === t[0]" @click="settings.theme !== t[0] && toggleTheme()">{{ t[1] }}</Button>
+          </div>
         </div>
       </CardContent>
     </Card>
 
     <Card>
       <CardHeader><CardTitle class="text-base">Manage</CardTitle></CardHeader>
-      <CardContent class="flex gap-2">
-        <Button variant="outline" @click="router.push('/categories')">Categories <ChevronRight class="h-4 w-4" /></Button>
-        <Button variant="outline" @click="router.push('/budget')">Budget <ChevronRight class="h-4 w-4" /></Button>
+      <CardContent class="flex flex-wrap gap-2">
+        <Button variant="outline" @click="router.push('/categories')">Categories <ChevronRight class="h-4 w-4" aria-hidden="true" /></Button>
+        <Button variant="outline" @click="router.push('/budget')">Budget <ChevronRight class="h-4 w-4" aria-hidden="true" /></Button>
+        <Button variant="outline" @click="router.push('/recurring')">Recurring payments <ChevronRight class="h-4 w-4" aria-hidden="true" /></Button>
       </CardContent>
     </Card>
 
@@ -299,6 +319,8 @@ const usageKB = computed(() => (usageBytes() / 1024).toFixed(1))
       </CardContent>
     </Card>
 
+    <h2 id="set-data" class="m-0 mt-2 scroll-mt-20 font-display text-lg first:mt-0">Data and backup</h2>
+    <p class="-mt-3 m-0 text-sm text-muted-foreground">Your data lives on this device. Keep a backup file somewhere safe.</p>
     <Card>
       <CardHeader>
         <CardTitle class="text-base">Backup &amp; restore</CardTitle>
@@ -390,7 +412,7 @@ const usageKB = computed(() => (usageBytes() / 1024).toFixed(1))
       </DialogContent>
     </Dialog>
 
-    <Card class="border-destructive/50">
+    <Card id="set-danger" class="scroll-mt-20 border-destructive/50">
       <CardHeader><CardTitle class="text-base text-destructive">Danger zone</CardTitle></CardHeader>
       <CardContent class="flex flex-col gap-2">
         <p class="m-0 text-sm text-muted-foreground">Type "{{ REQUIRED_PHRASE }}" to permanently erase all local data.{{ accountsOn ? ' If you use an account, its copy in the account is not touched: sign in again to get it back.' : '' }}</p>

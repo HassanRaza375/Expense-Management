@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button/index.js'
 import { Badge } from '@/components/ui/badge/index.js'
 import LineChart from '../components/LineChart.vue'
 import BarChart from '../components/BarChart.vue'
+import ReportsTabs from '../components/ReportsTabs.vue'
 
 // What the records say and what to do about it. All of it is worked out on this device by app/utils/insightEngine.js (pure,
 // tested); this page only lays it out. Every figure says where it came from.
@@ -129,6 +130,7 @@ const p = computed(() => report.value.patterns)
 
 <template>
   <div class="mx-auto flex w-full max-w-5xl flex-col gap-6" data-testid="insights-page">
+    <ReportsTabs />
     <p class="m-0 flex items-start gap-2 text-sm text-muted-foreground">
       <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <span>What your records say about your spending, and what you could do about it. All of this is worked out on this device; nothing is sent anywhere.</span>

@@ -65,3 +65,25 @@ test("Budget with no overall budget: a suggestion from the usual cycle can be us
   await page.getByRole("button", { name: "Save" }).first().click();
   await expect(page.getByTestId("overall-budget")).toContainText("of ₨ 12,000");
 });
+
+test("Reports: Spending and Insights share one tab bar that marks the current one", async ({ page, context }) => {
+  await context.addInitScript(seedScript());
+  await page.goto("/spending");
+  const tabs = page.getByTestId("reports-tabs");
+  await expect(tabs.getByRole("link", { name: /Spending/ })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: /Insights/ }).click();
+  await expect(page.locator("header .font-display")).toHaveText("Insights");
+  await expect(page.getByTestId("reports-tabs").getByRole("link", { name: /Insights/ })).toHaveAttribute("aria-current", "page");
+});
+
+test("Settings: sections with jump links, the device password named as such, and the look chosen here", async ({ page, context }) => {
+  await context.addInitScript(seedScript({ theme: "light" }));
+  await page.goto("/settings");
+  for (const h of ["You", "Preferences", "Data and backup"]) await expect(page.getByRole("heading", { name: h, exact: true })).toBeVisible();
+  await expect(page.getByText("Device password", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Day your month starts")).toBeVisible();
+  await page.getByRole("navigation", { name: "Settings sections" }).getByRole("link", { name: "Data and backup" }).click();
+  await expect(page).toHaveURL(/#set-data$/);
+  await page.getByRole("group", { name: "Look" }).getByRole("button", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
