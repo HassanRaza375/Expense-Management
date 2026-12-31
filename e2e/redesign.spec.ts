@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "./fixtures";
 import { seedScript } from "./seed";
 
@@ -102,4 +103,38 @@ test("Wealth: one Investments summary; deleting an asset or a vehicle can be und
     await page.goto(path);
     await expect(page.locator("main .bg-destructive")).toHaveCount(0);
   }
+});
+
+test("Get started on a brand-new device: currency, the day the month starts, sections; then the first expense", async ({ page, context }) => {
+  await context.addInitScript(seedScript({ data: false }));
+  await page.goto("/dashboard");
+  const card = page.getByTestId("get-started");
+  await expect(card).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  await card.getByRole("button", { name: "Rs", exact: true }).click();
+  await card.getByTestId("gs-day").selectOption("25");
+  await card.getByTestId("section-picker").getByLabel(/Vehicles/).uncheck();
+  await card.getByTestId("gs-done").click();
+  await expect(page.getByTestId("quick-add")).toBeVisible(); // straight to the first expense
+  const s = await page.evaluate(() => JSON.parse(localStorage.getItem("hisaab:settings")!));
+  expect(s).toMatchObject({ currencySymbol: "Rs", cycleResetDay: 25, setupDone: true, hiddenSections: ["/vehicles"] });
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("get-started")).toHaveCount(0);
+  await expect(page.locator("aside").getByRole("link", { name: "Vehicles" })).toHaveCount(0);
+  await page.goto("/vehicles"); // hidden only from the menu: the page still opens
+  await expect(page.locator("header .font-display")).toHaveText("Vehicles");
+});
+
+test("a device with data never sees Get started; Settings can hide and show a section again", async ({ page, context }) => {
+  await context.addInitScript(seedScript());
+  await page.goto("/dashboard");
+  await expect(page.getByTestId("get-started")).toHaveCount(0);
+  await page.goto("/settings");
+  const picker = page.getByTestId("section-picker");
+  await picker.getByLabel(/Vault/).uncheck();
+  await expect(page.locator("aside").getByRole("link", { name: "Vault" })).toHaveCount(0);
+  await picker.getByLabel(/Vault/).check();
+  await expect(page.locator("aside").getByRole("link", { name: "Vault" })).toHaveCount(1);
+  expect(await page.evaluate(() => "hiddenSections" in JSON.parse(localStorage.getItem("hisaab:settings")!))).toBe(false);
 });

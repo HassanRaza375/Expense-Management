@@ -14,7 +14,7 @@ defineProps({
   pendingRecurringCount: { type: Number, default: 0 },
 })
 
-const { settings, toggleTheme } = useSettings()
+const { settings, toggleTheme, isHidden } = useSettings()
 const sidebar = useSidebar()
 const route = useRoute()
 
@@ -62,10 +62,14 @@ const accountState = useAccount()
 // in account mode the page asks who is signed in; only a super admin sees the Admin entry (everyone else is told nothing: the pages answer as unknown addresses)
 if (accountsOn && isUserCacheActive()) refreshAccount()
 const sections = computed(() => {
-  if (!accountsOn) return baseSections
-  const extra = [{ path: '/account', label: 'Account', icon: UserRound }]
-  if (accountState.profile?.role === 'superadmin') extra.push({ path: '/admin', label: 'Admin', icon: ShieldCheck })
-  return baseSections.map((s) => (s.label === 'Setup' ? { ...s, items: [s.items[0], ...extra, s.items[1]] } : s))
+  let list = baseSections
+  if (accountsOn) {
+    const extra = [{ path: '/account', label: 'Account', icon: UserRound }]
+    if (accountState.profile?.role === 'superadmin') extra.push({ path: '/admin', label: 'Admin', icon: ShieldCheck })
+    list = list.map((s) => (s.label === 'Setup' ? { ...s, items: [s.items[0], ...extra, s.items[1]] } : s))
+  }
+  // sections the person hid in Settings (D74) leave the menu; their pages still work by address
+  return list.map((s) => ({ ...s, items: s.items.filter((i) => !isHidden(i.path)) })).filter((s) => s.items.length)
 })
 const isActive = (path) => route.path === path || route.path.startsWith(path + '/')
 </script>

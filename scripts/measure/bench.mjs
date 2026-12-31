@@ -18,7 +18,7 @@ async function once(url, i) {
     await p.setViewport(1280, 900, false)
     await sleep(700) // let the browser settle so launch jitter is not counted
     await p.send('Page.navigate', { url })
-    const t = await p.waitFor(`(() => { const t = document.body ? document.body.textContent : ''; return (t.includes('Spent this cycle') || t.includes('Nothing tracked yet')) ? Math.round(performance.now()) : 0 })()`, { timeout: 20000 })
+    const t = await p.waitFor(`(() => { const t = document.body ? document.body.textContent : ''; return (t.includes('Spent this cycle') || t.includes('Nothing tracked yet') || t.includes('Welcome to Hisaab')) ? Math.round(performance.now()) : 0 })()`, { timeout: 20000 })
     return t
   } finally {
     proc.kill()

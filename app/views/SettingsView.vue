@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { Download, Upload, ChevronRight, MonitorDown, TriangleAlert } from '@lucide/vue'
 import { useSettings } from '../composables/useSettings.js'
 import { accountsEnabled, useAccount, refresh as refreshAccount } from '../composables/useAccount'
+import SectionPicker from '../components/SectionPicker.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import SyncCard from '../components/SyncCard.vue'
 import ServiceOwnerNote from '../components/ServiceOwnerNote.vue'
@@ -297,6 +298,14 @@ const usageKB = computed(() => (usageBytes() / 1024).toFixed(1))
           </div>
         </div>
       </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle class="text-base">Menu</CardTitle>
+        <CardDescription>Hide the sections you do not use. Nothing is deleted, and a hidden page still opens by its address.</CardDescription>
+      </CardHeader>
+      <CardContent><SectionPicker /></CardContent>
     </Card>
 
     <Card>

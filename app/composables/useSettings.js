@@ -1,5 +1,6 @@
 import { reactive, watch } from 'vue'
 import { get, set, STORAGE_KEYS, registerState } from '../utils/storage.js'
+import { cleanHidden } from '../utils/sections.js'
 
 const defaults = {
   profileName: 'You',
@@ -43,6 +44,19 @@ export function useSettings() {
     if (n >= 1 && n <= 31) state.cycleResetDay = n
   }
 
+  // Sections hidden from the menu (D74). Stored only when something is hidden: settings without it keep their old shape.
+  function setHiddenSections(paths) {
+    const clean = cleanHidden(paths)
+    if (clean.length) state.hiddenSections = clean
+    else delete state.hiddenSections
+  }
+  const isHidden = (path) => cleanHidden(state.hiddenSections).includes(path)
+
+  // The Dashboard's Get started card has been finished or skipped (D74); absent until then.
+  function markSetupDone() {
+    state.setupDone = true
+  }
+
   function setTheme(theme) {
     state.theme = theme === 'light' ? 'light' : 'dark'
   }
@@ -84,6 +98,9 @@ export function useSettings() {
   }
 
   return {
+    setHiddenSections,
+    isHidden,
+    markSetupDone,
     settings: state,
     updateProfile,
     setCurrencySymbol,

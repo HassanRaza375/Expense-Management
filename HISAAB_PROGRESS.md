@@ -537,6 +537,15 @@ Additive only; no change to stored expense shape in the first pass.
 - **Tests:** `npm run verify` green: node 369 (3 new in `quick-add.test.mjs`), Vitest 321, 4 time zones, Playwright 262 (4 new in `e2e/navigation.spec.ts`, with axe on the open menu and the quick add sheet; every page is scanned with the bottom bar on it).
 - **Next:** phase 2 (list-first Expenses, Bills and Recurring; a filter sheet and a "..." menu for row actions; the Budget fix with suggested budgets).
 
+### Session 26 - 2026-12-31 (redesign phases 2 to 6)
+- Owner: finish the phases, then merge and push. Branch `nuxt-redesign` (on top of phase 1).
+- **Phase 2 (D70):** list-first Expenses (one summary card, More figures folded, search always, other filters behind a counted Filters button), Bills (one summary line, Mark paid in words), Recurring (plain words, a status per payment, the monthly total, Delete with Undo, which it lacked), Budget (no false over bars for categories without a budget; suggested budgets from the usual cycle, rounded up).
+- **Phase 3 (D71):** Spending and Insights share a Reports tab bar; Settings in headed sections with jump links, the device password named as such, the reset day called the day your month starts, light/dark there too.
+- **Phase 4 (D72):** one Investments summary instead of seven cards; quiet Delete on rows everywhere; Undo for deleting an asset or a vehicle (both lacked it); Lending explained (udhaar); the Mobile wallet type names JazzCash, Easypaisa, SadaPay. **For the owner to decide:** linking fuel expenses to vehicles (a fuel log needs litres and an odometer reading), and the old one-time clean-up in `useFuelLogs.js` that deletes expenses made by very old fuel logs without asking (against rule 2).
+- **Phase 5 (D73):** admin overview with new accounts per month (grouped in the browser) and expenses per month as charts; category names instead of ids; the audit log filtered by action and admin on the server, with CSV export; user rows as cards on phones.
+- **Phase 6 (D74):** Get started on a brand-new device (currency, the day the month starts, sections) and hiding unused sections from the menu.
+- **Tests:** VERIFY6_RESULT
+
 ## J. Next recommended action
 
 **Protect your data before the first start of this version (it stamps data version 3):**
